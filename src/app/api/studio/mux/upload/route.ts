@@ -33,7 +33,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Move the post back to drafts before replacing its video." }, { status: 409 });
   }
 
-  const mux = muxClient();
+  let mux: ReturnType<typeof muxClient>;
+  try {
+    mux = muxClient();
+  } catch {
+    return NextResponse.json(
+      {
+        error:
+          "Video uploads are not set up: MUX_TOKEN_ID and MUX_TOKEN_SECRET are missing from this deployment. Add them in Vercel and redeploy.",
+      },
+      { status: 500 },
+    );
+  }
 
   // Replacing a video: remove the old row and its Mux asset.
   const { data: old } = await supabase
@@ -54,16 +65,28 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: error?.message ?? "Could not prepare the upload." }, { status: 500 });
   }
 
-  const upload = await mux.video.uploads.create({
-    cors_origin: siteUrl,
-    new_asset_settings: {
-      playback_policies: ["public"],
-      video_quality: "basic",
-      max_resolution_tier: "1080p",
-      passthrough: media.id,
-      inputs: [{ generated_subtitles: [{ language_code: "en", name: "English" }] }],
-    },
-  });
-
-  return NextResponse.json({ url: upload.url, mediaId: media.id });
+  try {
+    const upload = await mux.video.uploads.create({
+      cors_origin: siteUrl,
+      new_asset_settings: {
+        playback_policies: ["public"],
+        video_quality: "basic",
+        max_resolution_tier: "1080p",
+        passthrough: media.id,
+        inputs: [{ generated_subtitles: [{ language_code: "en", name: "English" }] }],
+      },
+    });
+    return NextResponse.json({ url: upload.url, mediaId: media.id });
+  } catch (err) {
+    await supabase.from("post_media").delete().eq("id", media.id);
+    const status = typeof err === "object" && err && "status" in err ? Number(err.status) : 0;
+    const reason =
+      status === 401 || status === 403
+        ? "Mux rejected the access token. Check MUX_TOKEN_ID and MUX_TOKEN_SECRET in Vercel (Mux Video read and write), then redeploy."
+        : `Mux could not create the upload${status ? ` (status ${status})` : ""}: ${
+            err instanceof Error ? err.message : "unknown error"
+          }`;
+    console.error("Mux upload create failed", status, err);
+    return NextResponse.json({ error: reason }, { status: 502 });
+  }
 }
