@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__Supabase",
+      "Bash(supabase *)",
+      "Bash(pnpm exec supabase *)",
+      "Bash(pnpm dlx supabase *)",
+      "Bash(npx supabase *)",
+      "Bash(vercel *)",
+      "Bash(pnpm exec vercel *)",
+      "Bash(pnpm dlx vercel *)",
+      "Bash(npx vercel *)"
+    ]
+  }
+}
