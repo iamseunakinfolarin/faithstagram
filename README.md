@@ -1,36 +1,86 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Faithstagram
 
-## Getting Started
+An Instagram-style web app for faith content. Guests scroll without signing up;
+staff publish from the Studio at `/studio`.
 
-First, run the development server:
+**Stack:** Next.js 16 (App Router) · React 19 · TypeScript (strict) · Tailwind CSS 4 ·
+Supabase (Postgres, Auth, Storage, row-level security) · Vercel.
+
+## Phase 1 (foundation)
+
+- The complete version-one database: 18 tables, row-level security on every table,
+  counters kept by triggers, and an audit trail.
+- Seed data: the Berean Standard Bible (31,086 verses), nine topics, the
+  Faithstagram workspace and seven Original channels.
+- Staff sign-in at `/studio/login` (no public sign-up) and a server-protected Studio.
+  Channels (list, create, edit, photo upload) works; the other Studio screens come later.
+- pgTAP permission tests in `supabase/tests/database`.
+
+## Setup
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
+cp .env.example .env.local   # fill in the four values
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Variable | Used in | Value |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | browser and server | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | browser and server | publishable key (`sb_publishable_…`) |
+| `SUPABASE_SECRET_KEY` | server only | secret key (`sb_secret_…`), for seed scripts and admin tasks |
+| `NEXT_PUBLIC_SITE_URL` | browser and server | the site address, such as the Vercel URL |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Database
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Every schema change is a migration in `supabase/migrations`.
 
-## Learn More
+```bash
+pnpm exec supabase link --project-ref <ref>
+pnpm exec supabase db push            # apply migrations
+pnpm seed:bible                       # load the Bible (safe to re-run)
+pnpm exec supabase gen types typescript --linked > src/lib/database.types.ts
+```
 
-To learn more about Next.js, take a look at the following resources:
+### How permissions work
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- **Guests** are Supabase anonymous sign-ins (`is_anonymous = true`). They can read live
+  content and create, read and delete only their own likes, saves, shares, follows and
+  story views. Suggestions go through `public.suggest_clip()`; guests see only their own.
+- **Staff** are rows in `workspace_members` (`admin` or `editor`). Editors and admins
+  manage their workspace's channels, posts and stories; only admins manage members.
+  An anonymous token never counts as staff.
+- Membership checks live in `SECURITY DEFINER` helpers in the unexposed `private`
+  schema. Each one uses `(select auth.uid())` and never reads `user_metadata`.
+- Avatars live in the public `avatars` bucket at `<channel_id>/<file>`. Only that
+  channel's staff can upload, replace or delete them.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Tests
 
-## Deploy on Vercel
+```bash
+pnpm test:db     # supabase test db (needs the local stack: supabase start)
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+To run a test file against a hosted database from the SQL editor (which shows only
+the last result set), wrap it first:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+node scripts/tap-wrap.mjs supabase/tests/database/02_permissions.test.sql
+```
+
+It still rolls back at the end, so it leaves no data behind.
+
+## First admin
+
+1. In the Supabase dashboard, open Authentication → Users → Add user. Create the user
+   with an email and password, and tick auto-confirm.
+2. In the SQL editor, run:
+
+   ```sql
+   insert into public.workspace_members (workspace_id, user_id, role)
+   select w.id, u.id, 'admin'
+   from public.workspaces w, auth.users u
+   where w.slug = 'faithstagram' and u.email = 'you@example.com';
+   ```
+
+3. Sign in at `/studio/login`.

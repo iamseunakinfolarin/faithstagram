@@ -1,0 +1,49 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { z } from "zod";
+import { requireStaff } from "@/lib/auth";
+import { avatarUrl } from "@/lib/env";
+import { createClient } from "@/lib/supabase/server";
+import { updateChannel } from "../actions";
+import { ChannelForm } from "../channel-form";
+
+export default async function EditChannelPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ created?: string }>;
+}) {
+  const staff = await requireStaff();
+  const { id } = await params;
+  const { created } = await searchParams;
+  if (!z.uuid().safeParse(id).success) notFound();
+
+  const supabase = await createClient();
+  const { data: channel } = await supabase.from("channels").select("*").eq("id", id).maybeSingle();
+  if (!channel) notFound();
+
+  const workspaces = staff.memberships.map((m) => ({ id: m.workspaceId, name: m.workspaceName }));
+
+  return (
+    <div>
+      <Link href="/studio/channels" className="text-sm text-stone-500 hover:text-stone-900">
+        ← Channels
+      </Link>
+      <h1 className="mb-6 mt-2 text-2xl font-semibold text-stone-900">{channel.name}</h1>
+      {created ? (
+        <p role="status" className="mb-6 max-w-2xl rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">
+          Channel created.
+        </p>
+      ) : null}
+      <ChannelForm
+        key={channel.updated_at}
+        action={updateChannel.bind(null, channel.id)}
+        channel={channel}
+        workspaces={workspaces}
+        avatarSrc={avatarUrl(channel.avatar_path)}
+        submitLabel="Save changes"
+      />
+    </div>
+  );
+}
