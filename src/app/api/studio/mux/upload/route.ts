@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 
 /**
  * Creates a Mux direct upload for a Reel. The browser checks the file first
- * (vertical, 90 seconds or less); Mux reports progress back via the webhook,
+ * (vertical, 2.5 minutes or less); Mux reports progress back via the webhook,
  * matched on the post_media ID in passthrough.
  */
 export async function POST(request: Request) {

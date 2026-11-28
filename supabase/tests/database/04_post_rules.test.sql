@@ -42,12 +42,12 @@ select throws_ok(
   $$ update public.posts set status = 'published' where id = '30000000-0000-4000-8000-000000000002' $$,
   '23514', null, 'a Reel cannot be published while its video is processing'
 );
-update public.post_media set status = 'ready', duration_seconds = 95
+update public.post_media set status = 'ready', duration_seconds = 155
 where post_id = '30000000-0000-4000-8000-000000000002';
 select throws_ok(
   $$ update public.posts set status = 'scheduled', publish_at = now() + interval '1 hour'
      where id = '30000000-0000-4000-8000-000000000002' $$,
-  '23514', null, 'a Reel over 90 seconds cannot be scheduled'
+  '23514', null, 'a Reel over 2.5 minutes cannot be scheduled'
 );
 
 -- Carousel images must share one ratio

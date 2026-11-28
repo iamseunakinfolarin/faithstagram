@@ -21,7 +21,9 @@ type Media = {
   captionsNotNeeded: boolean;
 };
 
-const MAX_SECONDS = 90;
+/** 2.5 minutes. The database allows 1 extra second for rounding. */
+const MAX_SECONDS = 150;
+const MAX_LABEL = "2.5 minutes";
 
 export function ReelEditor({
   postId,
@@ -67,7 +69,7 @@ export function ReelEditor({
     }
     if (meta.duration > MAX_SECONDS + 0.5) {
       reject(
-        `This video is ${Math.round(meta.duration)} seconds long. Reels can be at most ${MAX_SECONDS} seconds, so trim it and choose it again.`,
+        `This video is ${Math.round(meta.duration)} seconds long. Reels can be at most ${MAX_LABEL} (${MAX_SECONDS} seconds), so trim it and choose it again.`,
       );
     }
     const res = await fetch("/api/studio/mux/upload", {
@@ -91,7 +93,7 @@ export function ReelEditor({
           {media?.status === "failed" ? (
             <p className="text-sm text-red-700">Mux could not process the last upload. Try another file.</p>
           ) : null}
-          <p className="text-sm text-stone-600">Vertical video, {MAX_SECONDS} seconds or shorter.</p>
+          <p className="text-sm text-stone-600">Vertical video, {MAX_LABEL} or shorter.</p>
           <MuxUploader
             key={uploaderKey}
             endpoint={endpoint}
