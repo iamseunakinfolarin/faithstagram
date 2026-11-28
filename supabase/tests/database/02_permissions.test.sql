@@ -30,19 +30,28 @@ insert into public.workspace_members (workspace_id, user_id, role) values
   ('10000000-0000-4000-8000-00000000000b', 'b0000000-0000-4000-8000-000000000001', 'editor');
 
 insert into public.channels (id, workspace_id, handle, name, stories_per_day) values
-  ('20000000-0000-4000-8000-00000000000a', '10000000-0000-4000-8000-00000000000a', 'test_channel_a', 'Test Channel A', 3),
-  ('20000000-0000-4000-8000-00000000000b', '10000000-0000-4000-8000-00000000000b', 'test_channel_b', 'Test Channel B', 3);
+  ('20000000-0000-4000-8000-00000000000a', '10000000-0000-4000-8000-00000000000a', 'test_channel_a', 'Test Channel A', 0),
+  ('20000000-0000-4000-8000-00000000000b', '10000000-0000-4000-8000-00000000000b', 'test_channel_b', 'Test Channel B', 0);
 
-insert into public.posts (id, channel_id, format, caption, status, publish_at) values
-  ('30000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-00000000000a', 'photo', 'Live post', 'published', now() - interval '1 hour'),
-  ('30000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-00000000000a', 'photo', 'Draft post', 'draft', null),
-  ('30000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-00000000000a', 'photo', 'Future post', 'scheduled', now() + interval '1 day'),
-  ('30000000-0000-4000-8000-000000000004', '20000000-0000-4000-8000-00000000000a', 'photo', 'Second live post', 'published', now() - interval '2 hours');
+-- Posts start as drafts; Phase 2 rules require complete media before going live.
+insert into public.posts (id, channel_id, format, caption, status) values
+  ('30000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-00000000000a', 'photo', 'Live post', 'draft'),
+  ('30000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-00000000000a', 'photo', 'Draft post', 'draft'),
+  ('30000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-00000000000a', 'photo', 'Future post', 'draft'),
+  ('30000000-0000-4000-8000-000000000004', '20000000-0000-4000-8000-00000000000a', 'photo', 'Second live post', 'draft');
 
-insert into public.post_media (id, post_id, position, kind, storage_path, status) values
-  ('40000000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-000000000001', 0, 'image', 'test/live.jpg', 'ready'),
-  ('40000000-0000-4000-8000-000000000002', '30000000-0000-4000-8000-000000000002', 0, 'image', 'test/draft.jpg', 'ready'),
-  ('40000000-0000-4000-8000-000000000004', '30000000-0000-4000-8000-000000000004', 0, 'image', 'test/live2.jpg', 'ready');
+insert into public.post_media (id, post_id, position, kind, storage_path, width, height, alt_text, status) values
+  ('40000000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-000000000001', 0, 'image', 'test/live.webp', 1080, 1350, 'Live', 'ready'),
+  ('40000000-0000-4000-8000-000000000002', '30000000-0000-4000-8000-000000000002', 0, 'image', 'test/draft.webp', 1080, 1350, 'Draft', 'ready'),
+  ('40000000-0000-4000-8000-000000000003', '30000000-0000-4000-8000-000000000003', 0, 'image', 'test/future.webp', 1080, 1350, 'Future', 'ready'),
+  ('40000000-0000-4000-8000-000000000004', '30000000-0000-4000-8000-000000000004', 0, 'image', 'test/live2.webp', 1080, 1350, 'Live two', 'ready');
+
+update public.posts set status = 'published', publish_at = now() - interval '1 hour'
+where id = '30000000-0000-4000-8000-000000000001';
+update public.posts set status = 'published', publish_at = now() - interval '2 hours'
+where id = '30000000-0000-4000-8000-000000000004';
+update public.posts set status = 'scheduled', publish_at = now() + interval '1 day'
+where id = '30000000-0000-4000-8000-000000000003';
 
 insert into public.stories (id, channel_id, story_date, position, post_id, media_id, removed_at) values
   ('50000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-00000000000a', current_date, 1,

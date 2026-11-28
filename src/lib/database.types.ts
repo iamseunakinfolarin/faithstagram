@@ -199,6 +199,9 @@ export type Database = {
       }
       post_media: {
         Row: {
+          alt_text: string | null
+          caption_track_id: string | null
+          captions_not_needed: boolean
           created_at: string
           duration_seconds: number | null
           height: number | null
@@ -211,9 +214,13 @@ export type Database = {
           provider_playback_id: string | null
           status: Database["public"]["Enums"]["media_status"]
           storage_path: string | null
+          thumb_path: string | null
           width: number | null
         }
         Insert: {
+          alt_text?: string | null
+          caption_track_id?: string | null
+          captions_not_needed?: boolean
           created_at?: string
           duration_seconds?: number | null
           height?: number | null
@@ -226,9 +233,13 @@ export type Database = {
           provider_playback_id?: string | null
           status?: Database["public"]["Enums"]["media_status"]
           storage_path?: string | null
+          thumb_path?: string | null
           width?: number | null
         }
         Update: {
+          alt_text?: string | null
+          caption_track_id?: string | null
+          captions_not_needed?: boolean
           created_at?: string
           duration_seconds?: number | null
           height?: number | null
@@ -241,6 +252,7 @@ export type Database = {
           provider_playback_id?: string | null
           status?: Database["public"]["Enums"]["media_status"]
           storage_path?: string | null
+          thumb_path?: string | null
           width?: number | null
         }
         Relationships: [
@@ -691,6 +703,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      choose_story_post: {
+        Args: {
+          p_channel_id: string
+          p_position: number
+          p_post_id: string
+          p_story_date: string
+        }
+        Returns: string
+      }
+      next_in_loop: { Args: { p_story_id: string }; Returns: string }
+      post_readiness: { Args: { p_post_id: string }; Returns: string[] }
+      remove_story: { Args: { p_story_id: string }; Returns: undefined }
       suggest_clip: {
         Args: {
           p_external_id: string
@@ -700,6 +724,17 @@ export type Database = {
           p_url: string
         }
         Returns: string
+      }
+      workspace_staff: {
+        Args: { p_workspace_id: string }
+        Returns: {
+          added_at: string
+          email: string
+          invite_pending: boolean
+          last_sign_in_at: string
+          role: Database["public"]["Enums"]["member_role"]
+          user_id: string
+        }[]
       }
     }
     Enums: {

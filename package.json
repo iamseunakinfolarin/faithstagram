@@ -12,12 +12,17 @@
     "test:db": "supabase test db"
   },
   "dependencies": {
+    "@mux/mux-node": "15.5.0",
+    "@mux/mux-player-react": "3.14.1",
+    "@mux/mux-uploader-react": "1.6.1",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.119.2",
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "react-easy-crop": "6.2.5",
     "server-only": "0.0.1",
+    "sharp": "0.35.5",
     "zod": "4.6.7"
   },
   "devDependencies": {
@@ -31,7 +36,8 @@
     "supabase": "3.4.0",
     "tailwindcss": "4.3.3",
     "tsx": "4.23.15",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
   },
   "packageManager": "pnpm@10.28.0"
 }
