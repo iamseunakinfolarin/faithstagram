@@ -33,7 +33,7 @@ insert into public.post_media (post_id, position, kind, storage_path, width, hei
   ('30000000-0000-4000-8000-000000000003', 0, 'image', 'x/3.webp', 1080, 1350, 'Three', 'ready'),
   ('30000000-0000-4000-8000-000000000004', 0, 'image', 'x/4.webp', 1080, 1350, 'Four', 'ready');
 insert into public.post_media (post_id, position, kind, provider, status, duration_seconds, captions_not_needed) values
-  ('30000000-0000-4000-8000-000000000011', 0, 'video', 'mux', 'ready', 70, true),
+  ('30000000-0000-4000-8000-000000000011', 0, 'video', 'mux', 'ready', 190, true),
   ('30000000-0000-4000-8000-000000000012', 0, 'video', 'mux', 'ready', 30, true),
   ('30000000-0000-4000-8000-000000000013', 0, 'video', 'mux', 'ready', 40, true);
 update public.posts set status = 'published', publish_at = now() - (case id
@@ -75,7 +75,7 @@ select is_empty(
 );
 select is_empty(
   $$ select 1 from live_stories where post_id = '30000000-0000-4000-8000-000000000011' $$,
-  'a video over 60 seconds is never picked'
+  'a video over 3 minutes is never picked'
 );
 select is_empty(
   $$ select story_date from live_stories l join public.posts p on p.id = l.post_id

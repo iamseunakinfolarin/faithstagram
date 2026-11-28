@@ -21,9 +21,9 @@ type Media = {
   captionsNotNeeded: boolean;
 };
 
-/** 2.5 minutes. The database allows 1 extra second for rounding. */
-const MAX_SECONDS = 150;
-const MAX_LABEL = "2.5 minutes";
+/** 3 minutes. The database allows 1 extra second for rounding. */
+const MAX_SECONDS = 180;
+const MAX_LABEL = "3 minutes";
 
 export function ReelEditor({
   postId,
