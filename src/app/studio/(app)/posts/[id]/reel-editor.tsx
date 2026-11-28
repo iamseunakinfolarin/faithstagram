@@ -36,6 +36,8 @@ export function ReelEditor({
   const [replacing, setReplacing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [uploaded, setUploaded] = useState(false);
+  // Remounting the uploader clears its own error so the editor can pick another file.
+  const [uploaderKey, setUploaderKey] = useState(0);
   const waiting =
     (uploaded && !media?.playbackId) ||
     media?.status === "pending" ||
@@ -49,19 +51,24 @@ export function ReelEditor({
     return () => clearInterval(timer);
   }, [waiting, router]);
 
+  /** Shows one plain message and resets the uploader to "choose a file". */
+  function reject(message: string): never {
+    setError(message);
+    setTimeout(() => setUploaderKey((k) => k + 1), 0);
+    throw new Error(message);
+  }
+
   async function endpoint(file?: File): Promise<string> {
     setError(null);
-    if (!file) throw new Error("Choose a video.");
-    const meta = await readVideoMetadata(file);
+    if (!file) reject("Choose a video.");
+    const meta = await readVideoMetadata(file).catch(() => reject("That file could not be read as a video."));
     if (!(meta.height > meta.width)) {
-      const message = "Reels must be vertical video (taller than wide).";
-      setError(message);
-      throw new Error(message);
+      reject("Reels must be vertical video (taller than wide). Choose another file.");
     }
     if (meta.duration > MAX_SECONDS + 0.5) {
-      const message = `Reels can be at most ${MAX_SECONDS} seconds. This one is ${Math.round(meta.duration)} seconds.`;
-      setError(message);
-      throw new Error(message);
+      reject(
+        `This video is ${Math.round(meta.duration)} seconds long. Reels can be at most ${MAX_SECONDS} seconds, so trim it and choose it again.`,
+      );
     }
     const res = await fetch("/api/studio/mux/upload", {
       method: "POST",
@@ -69,11 +76,7 @@ export function ReelEditor({
       body: JSON.stringify({ postId }),
     });
     const body = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
-    if (!res.ok || !body.url) {
-      const message = body.error ?? "Could not start the upload.";
-      setError(message);
-      throw new Error(message);
-    }
+    if (!res.ok || !body.url) reject(body.error ?? "Could not start the upload. Try again.");
     return body.url;
   }
 
@@ -90,6 +93,7 @@ export function ReelEditor({
           ) : null}
           <p className="text-sm text-stone-600">Vertical video, {MAX_SECONDS} seconds or shorter.</p>
           <MuxUploader
+            key={uploaderKey}
             endpoint={endpoint}
             onSuccess={() => {
               setUploaded(true);
@@ -139,7 +143,7 @@ export function ReelEditor({
       ) : null}
 
       {error ? (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
           {error}
         </p>
       ) : null}
