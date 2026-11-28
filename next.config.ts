@@ -23,6 +23,11 @@ const nextConfig: NextConfig = {
   experimental: {
     serverActions: { bodySizeLimit: "6mb" },
   },
+  // Card fonts are read from disk at runtime by the card renderer.
+  outputFileTracingIncludes: {
+    "/api/studio/cards/render": ["src/assets/fonts/**/*"],
+    "/studio/posts/\\[id\\]": ["src/assets/fonts/**/*"],
+  },
 };
 
 export default nextConfig;

@@ -36,7 +36,8 @@ export async function proxy(request: NextRequest) {
 
   const { pathname } = request.nextUrl;
   const isStudio = pathname === "/studio" || pathname.startsWith("/studio/");
-  const isLogin = pathname === "/studio/login";
+  // Sign-in and invitation pages work without a staff session.
+  const isLogin = pathname === "/studio/login" || pathname === "/studio/set-password";
 
   if (isStudio && !isLogin && !isStaffSession) {
     const url = request.nextUrl.clone();

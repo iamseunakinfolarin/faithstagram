@@ -16,6 +16,22 @@ Supabase (Postgres, Auth, Storage, row-level security) · Vercel.
   Channels (list, create, edit, photo upload) works; the other Studio screens come later.
 - pgTAP permission tests in `supabase/tests/database`.
 
+## Phase 2 (publishing in the Studio)
+
+- New post for all five formats: photo, carousel (2 to 10 images, one ratio), designed card,
+  Reel (Mux video with automatic, editable captions) and curated clip (YouTube, TikTok, Instagram).
+- Images are cropped to 4:5 or 1:1 in the browser and stored as 1080 px WebP plus a 360 px
+  thumbnail under `media/{channel_id}/{post_id}/`.
+- Cards render at 1080 x 1350 with `next/og` (Fraunces and Inter, OFL, in `src/assets/fonts`)
+  and are converted to WebP with sharp. The live preview uses the same renderer.
+- Queue with drafts, scheduling (shown in your time zone, stored in UTC), publish now,
+  unpublish and delete.
+- Supabase Cron: `publish-due-posts` every minute, `story-loop-daily` at 00:05 UTC and
+  `cron-history-cleanup` daily.
+- Stories screen (Next in loop, Choose a post, Remove, daily number) and a Staff screen with
+  email invitations.
+- The database refuses to schedule or publish a post until its media are complete.
+
 ## Setup
 
 ```bash
@@ -30,6 +46,10 @@ pnpm dev
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | browser and server | publishable key (`sb_publishable_…`) |
 | `SUPABASE_SECRET_KEY` | server only | secret key (`sb_secret_…`), for seed scripts and admin tasks |
 | `NEXT_PUBLIC_SITE_URL` | browser and server | the site address, such as the Vercel URL |
+| `MUX_TOKEN_ID` | server only | Mux access token ID (Mux Video read and write) |
+| `MUX_TOKEN_SECRET` | server only | Mux access token secret |
+| `MUX_WEBHOOK_SECRET` | server only | signing secret of the Mux webhook at `/api/webhooks/mux` |
+| `YOUTUBE_API_KEY` | server only | Google Cloud key restricted to the YouTube Data API v3 |
 
 ## Database
 
@@ -58,8 +78,11 @@ pnpm exec supabase gen types typescript --linked > src/lib/database.types.ts
 ### Tests
 
 ```bash
-pnpm test:db     # supabase test db (needs the local stack: supabase start)
+pnpm test:db     # pgTAP: supabase test db (needs the local stack: supabase start)
+pnpm test        # Vitest: Scripture reference and clip link parsers, VTT editing
 ```
+
+For local Reel testing, forward Mux webhooks with the Mux CLI: `mux webhooks listen --forward-to localhost:3000/api/webhooks/mux`.
 
 To run a test file against a hosted database from the SQL editor (which shows only
 the last result set), wrap it first:

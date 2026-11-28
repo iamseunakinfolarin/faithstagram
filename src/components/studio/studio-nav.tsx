@@ -6,11 +6,11 @@ import { usePathname } from "next/navigation";
 const items = [
   { href: "/studio", label: "Dashboard", ready: false },
   { href: "/studio/channels", label: "Channels", ready: true },
-  { href: "/studio/posts/new", label: "New post", ready: false },
-  { href: "/studio/queue", label: "Queue", ready: false },
-  { href: "/studio/stories", label: "Stories", ready: false },
+  { href: "/studio/posts/new", label: "New post", ready: true },
+  { href: "/studio/queue", label: "Queue", ready: true },
+  { href: "/studio/stories", label: "Stories", ready: true },
   { href: "/studio/inbox", label: "Inbox", ready: false },
-  { href: "/studio/staff", label: "Staff", ready: false },
+  { href: "/studio/staff", label: "Staff", ready: true },
 ];
 
 export function StudioNav() {
