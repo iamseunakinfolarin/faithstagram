@@ -1,0 +1,287 @@
+"use client";
+
+/* eslint-disable @next/next/no-img-element -- media is already sized WebP from our bucket */
+import dynamic from "next/dynamic";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { MuxPlayerCSSProperties, MuxPlayerRefAttributes } from "@mux/mux-player-react";
+import type { ViewerMedia, ViewerPost } from "@/lib/viewer/data";
+import { HeartIcon } from "./icons";
+import { usePlayback } from "./playback";
+
+const MuxPlayer = dynamic(() => import("@mux/mux-player-react"), {
+  ssr: false,
+  loading: () => <div className="h-full w-full bg-black" />,
+});
+
+// ---------------------------------------------------------------------------
+// Double tap to like (our own photos, cards and Reels only)
+// ---------------------------------------------------------------------------
+export function DoubleTap({
+  onDoubleTap,
+  onSingleTap,
+  children,
+  className,
+}: {
+  onDoubleTap: () => void;
+  onSingleTap?: () => void;
+  children: ReactNode;
+  className?: string;
+}) {
+  const last = useRef(0);
+  const single = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [burst, setBurst] = useState(0);
+
+  return (
+    <div
+      className={`relative select-none ${className ?? ""}`}
+      onPointerUp={(e) => {
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        const now = Date.now();
+        if (now - last.current < 300) {
+          if (single.current) clearTimeout(single.current);
+          single.current = null;
+          last.current = 0;
+          setBurst((b) => b + 1);
+          onDoubleTap();
+        } else {
+          last.current = now;
+          if (onSingleTap) {
+            single.current = setTimeout(() => {
+              single.current = null;
+              onSingleTap();
+            }, 300);
+          }
+        }
+      }}
+    >
+      {children}
+      {burst ? (
+        <span
+          key={burst}
+          className="pointer-events-none absolute inset-0 flex items-center justify-center text-accent"
+          style={{ animation: "heart-burst 700ms ease-out forwards" }}
+        >
+          <HeartIcon filled width={96} height={96} strokeWidth={1.2} />
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Photos, cards and carousels
+// ---------------------------------------------------------------------------
+function ratioOf(media: ViewerMedia | undefined): number {
+  if (!media?.width || !media.height) return 4 / 5;
+  return media.width / media.height;
+}
+
+export function PostImage({ media, priority }: { media: ViewerMedia; priority?: boolean }) {
+  if (!media.url) return null;
+  return (
+    <img
+      src={media.url}
+      srcSet={media.thumbUrl ? `${media.thumbUrl} 360w, ${media.url} 1080w` : undefined}
+      sizes="(max-width: 480px) 100vw, 480px"
+      width={media.width ?? 1080}
+      height={media.height ?? 1350}
+      alt={media.alt}
+      loading={priority ? "eager" : "lazy"}
+      fetchPriority={priority ? "high" : "auto"}
+      decoding="async"
+      className="h-full w-full object-cover"
+      draggable={false}
+    />
+  );
+}
+
+export function ImageCarousel({ media, priority }: { media: ViewerMedia[]; priority?: boolean }) {
+  const [index, setIndex] = useState(0);
+  const track = useRef<HTMLDivElement>(null);
+  const ratio = ratioOf(media[0]);
+
+  return (
+    <div className="relative">
+      <div
+        ref={track}
+        className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto"
+        style={{ aspectRatio: `${ratio}` }}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          setIndex(Math.round(el.scrollLeft / el.clientWidth));
+        }}
+        aria-roledescription="carousel"
+      >
+        {media.map((m, i) => (
+          <div
+            key={m.id}
+            className="h-full w-full shrink-0 snap-center"
+            aria-roledescription="slide"
+            aria-label={`${i + 1} of ${media.length}`}
+          >
+            <PostImage media={m} priority={priority && i === 0} />
+          </div>
+        ))}
+      </div>
+      {media.length > 1 ? (
+        <div className="pointer-events-none absolute bottom-2 left-0 right-0 flex justify-center gap-1.5">
+          {media.map((m, i) => (
+            <span
+              key={m.id}
+              className={`h-1.5 w-1.5 rounded-full ${i === index ? "bg-accent" : "bg-ink/50"}`}
+            />
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Reels (our own videos)
+// ---------------------------------------------------------------------------
+export function ReelVideo({
+  playbackId,
+  playing,
+  title,
+  fit = "cover",
+  loop = true,
+  onEnded,
+  onProgress,
+}: {
+  playbackId: string;
+  playing: boolean;
+  title: string;
+  fit?: "cover" | "contain";
+  loop?: boolean;
+  onEnded?: () => void;
+  onProgress?: (fraction: number) => void;
+}) {
+  const player = useRef<MuxPlayerRefAttributes | null>(null);
+  const { soundOn } = usePlayback();
+
+  useEffect(() => {
+    const el = player.current;
+    if (!el) return;
+    if (playing) el.play()?.catch(() => undefined);
+    else el.pause();
+  }, [playing]);
+
+  return (
+    <MuxPlayer
+      ref={(el) => {
+        player.current = el as MuxPlayerRefAttributes | null;
+      }}
+      playbackId={playbackId}
+      streamType="on-demand"
+      metadata={{ video_title: title }}
+      muted={!soundOn}
+      loop={loop}
+      playsInline
+      preload="metadata"
+      maxResolution="720p"
+      disableCookies
+      nohotkeys
+      accentColor="#E8B04B"
+      onEnded={onEnded}
+      onTimeUpdate={(e) => {
+        const el = e.target as HTMLVideoElement;
+        if (onProgress && el.duration) onProgress(el.currentTime / el.duration);
+      }}
+      style={
+        {
+          width: "100%",
+          height: "100%",
+          "--controls": "none",
+          "--media-object-fit": fit,
+          "--media-background-color": "#000",
+        } as MuxPlayerCSSProperties
+      }
+    />
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Curated clips, in each platform's own player. Nothing is drawn on top.
+// ---------------------------------------------------------------------------
+declare global {
+  interface Window {
+    instgrm?: { Embeds: { process: () => void } };
+  }
+}
+
+let instagramScript: Promise<void> | null = null;
+function loadInstagram(): Promise<void> {
+  instagramScript ??= new Promise((resolve) => {
+    const script = document.createElement("script");
+    script.src = "https://www.instagram.com/embed.js";
+    script.async = true;
+    script.onload = () => resolve();
+    document.body.appendChild(script);
+  });
+  return instagramScript;
+}
+
+const PLATFORM = { youtube: "YouTube", tiktok: "TikTok", instagram: "Instagram" } as const;
+
+function ClipPlaceholder({ platform, label }: { platform: keyof typeof PLATFORM; label: string }) {
+  return (
+    <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-night-2 text-ink-3">
+      <span className="text-sm">{label}</span>
+      <span className="text-xs">Plays in the {PLATFORM[platform]} player</span>
+    </div>
+  );
+}
+
+export function ClipEmbed({ clip, playing, near }: { clip: NonNullable<ViewerPost["clip"]>; playing: boolean; near: boolean }) {
+  const box = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (clip.platform !== "instagram" || !near) return;
+    void loadInstagram().then(() => window.instgrm?.Embeds.process());
+  }, [clip.platform, near]);
+
+  if (clip.platform === "instagram") {
+    return (
+      <div ref={box} className="flex min-h-[480px] w-full justify-center bg-night-2">
+        {near ? (
+          <blockquote
+            className="instagram-media"
+            data-instgrm-permalink={clip.url}
+            data-instgrm-version="14"
+            style={{ margin: 0, width: "100%", maxWidth: 540, minWidth: 280, background: "#fff", border: 0 }}
+          >
+            <a href={clip.url} target="_blank" rel="noreferrer">
+              View this Reel on Instagram
+            </a>
+          </blockquote>
+        ) : (
+          <ClipPlaceholder platform="instagram" label="Instagram Reel" />
+        )}
+      </div>
+    );
+  }
+
+  // YouTube and TikTok autoplay only while on screen: the player is mounted
+  // when it comes into view and removed when it leaves.
+  const src =
+    clip.platform === "youtube"
+      ? `https://www.youtube-nocookie.com/embed/${clip.externalId}?autoplay=1&mute=1&playsinline=1&loop=1&playlist=${clip.externalId}&rel=0`
+      : `https://www.tiktok.com/player/v1/${clip.externalId}?autoplay=1&muted=1&loop=1&rel=0&description=0`;
+
+  return (
+    <div className="aspect-[9/16] w-full bg-black">
+      {playing ? (
+        <iframe
+          src={src}
+          title={`${PLATFORM[clip.platform]} video`}
+          className="h-full w-full border-0"
+          allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+          allowFullScreen
+        />
+      ) : (
+        <ClipPlaceholder platform={clip.platform} label={`${PLATFORM[clip.platform]} clip`} />
+      )}
+    </div>
+  );
+}

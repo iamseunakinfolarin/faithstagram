@@ -31,11 +31,18 @@ export async function signIn(_prev: LoginState, formData: FormData): Promise<Log
     return { error: parsed.error.issues[0]?.message ?? "Check your details.", email };
   }
 
+  // Cloudflare Turnstile adds this field to the form; Supabase checks it.
+  const captchaToken = String(formData.get("cf-turnstile-response") ?? "") || undefined;
+
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword({
     email: parsed.data.email,
     password: parsed.data.password,
+    options: captchaToken ? { captchaToken } : undefined,
   });
+  if (error?.code === "captcha_failed") {
+    return { error: "The security check failed. Wait a moment and try again.", email };
+  }
   if (error || !data.user) {
     return { error: "That email and password do not match a staff account.", email };
   }

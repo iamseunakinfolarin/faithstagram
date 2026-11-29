@@ -1,0 +1,149 @@
+/**
+ * Faithstagram's own line icons (24 px grid, 1.8 px stroke). Drawn for this
+ * app; not taken from any other product's icon set.
+ */
+import type { SVGProps } from "react";
+
+type IconProps = SVGProps<SVGSVGElement> & { filled?: boolean };
+
+function Svg({ children, ...props }: SVGProps<SVGSVGElement>) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={24}
+      height={24}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+      {...props}
+    >
+      {children}
+    </svg>
+  );
+}
+
+export function HomeIcon({ filled, ...p }: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M4 11.2 12 4.5l8 6.7V19a1.5 1.5 0 0 1-1.5 1.5H15v-5.5H9v5.5H5.5A1.5 1.5 0 0 1 4 19z" fill={filled ? "currentColor" : "none"} />
+    </Svg>
+  );
+}
+
+export function CompassIcon({ filled, ...p }: IconProps) {
+  return (
+    <Svg {...p}>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8z" fill={filled ? "currentColor" : "none"} />
+    </Svg>
+  );
+}
+
+export function PlusIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M12 5v14M5 12h14" />
+    </Svg>
+  );
+}
+
+/** Reels: a tall frame with a play mark. */
+export function ReelIcon({ filled, ...p }: IconProps) {
+  return (
+    <Svg {...p}>
+      <rect x="6" y="3.5" width="12" height="17" rx="3" fill={filled ? "currentColor" : "none"} />
+      <path d="m10.5 9.5 4 2.5-4 2.5z" fill={filled ? "#0e0c0a" : "currentColor"} stroke={filled ? "#0e0c0a" : "currentColor"} />
+    </Svg>
+  );
+}
+
+/** Save: a bookmark ribbon with a notch. */
+export function SaveIcon({ filled, ...p }: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z" fill={filled ? "currentColor" : "none"} />
+    </Svg>
+  );
+}
+
+export function HeartIcon({ filled, ...p }: IconProps) {
+  return (
+    <Svg {...p}>
+      <path
+        d="M12 19.5s-7.5-4.4-7.5-10A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 7.5 2.5c0 5.6-7.5 10-7.5 10z"
+        fill={filled ? "currentColor" : "none"}
+      />
+    </Svg>
+  );
+}
+
+/** Share: an arrow leaving a tray. */
+export function ShareIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M12 14V4m0 0-3.5 3.5M12 4l3.5 3.5" />
+      <path d="M8 10.5H6.5A1.5 1.5 0 0 0 5 12v6.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V12a1.5 1.5 0 0 0-1.5-1.5H16" />
+    </Svg>
+  );
+}
+
+export function CloseIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M6 6l12 12M18 6 6 18" />
+    </Svg>
+  );
+}
+
+export function SoundOffIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M4 9.5h3l4.5-4v13l-4.5-4H4z" />
+      <path d="m16 10 4 4m0-4-4 4" />
+    </Svg>
+  );
+}
+
+export function SoundOnIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M4 9.5h3l4.5-4v13l-4.5-4H4z" />
+      <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />
+    </Svg>
+  );
+}
+
+export function InstallIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M12 4v10m0 0-3.5-3.5M12 14l3.5-3.5" />
+      <path d="M5 16v2.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V16" />
+    </Svg>
+  );
+}
+
+export function GridIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <rect x="4" y="4" width="7" height="7" rx="1" />
+      <rect x="13" y="4" width="7" height="7" rx="1" />
+      <rect x="4" y="13" width="7" height="7" rx="1" />
+      <rect x="13" y="13" width="7" height="7" rx="1" />
+    </Svg>
+  );
+}
+
+/** The app mark: a small flame over an open page, in the accent color. */
+export function AppMark(p: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 32 32" width={28} height={28} aria-hidden="true" {...p}>
+      <path d="M16 3.5c3.2 3.6 5 6.6 5 9.6a5 5 0 0 1-10 0c0-1.6.6-2.9 1.6-4.2.3 1.8 1.2 2.8 2.4 3.2-.6-2.9-.1-5.6 1-8.6z" fill="#E8B04B" />
+      <path d="M4 20.5c4-1.5 8-1.2 12 1.3 4-2.5 8-2.8 12-1.3V27c-4-1.5-8-1.2-12 1.3C12 25.8 8 25.5 4 27z" fill="none" stroke="#E8B04B" strokeWidth="1.8" strokeLinejoin="round" />
+      <path d="M16 21.8v6.5" stroke="#E8B04B" strokeWidth="1.8" />
+    </svg>
+  );
+}

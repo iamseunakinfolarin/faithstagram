@@ -12,7 +12,7 @@ const fontDir = join(process.cwd(), "src/assets/fonts");
 let fontsPromise: Promise<{ name: string; data: Buffer; weight: 400 | 600; style: "normal" | "italic" }[]> | null =
   null;
 
-function loadFonts() {
+export function loadFonts() {
   fontsPromise ??= Promise.all([
     readFile(join(fontDir, "fraunces-latin-600-normal.woff")),
     readFile(join(fontDir, "fraunces-latin-600-italic.woff")),
