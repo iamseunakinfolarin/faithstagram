@@ -10,7 +10,7 @@ import type { ViewerPost } from "@/lib/viewer/data";
 import { publicCount, storyDay } from "@/lib/viewer/order";
 import { useGuest } from "./guest";
 import { CloseIcon, HeartIcon, ShareIcon } from "./icons";
-import { ReelVideo } from "./media";
+import { ReelVideo, SoundButton } from "./media";
 import { useGuestActions } from "./actions";
 import { ChannelAvatar, usePostActions } from "./post-card";
 import { usePlayback } from "./playback";
@@ -518,7 +518,13 @@ function StoryViewer({
             {publicCount(story.viewCount) !== null ? (
               <span className="text-xs text-white/70">{publicCount(story.viewCount)} views</span>
             ) : null}
-            <button type="button" onClick={onClose} aria-label="Close Stories" className="ml-auto p-1 text-white">
+            {story.media.kind === "video" ? <SoundButton className="ml-auto" /> : null}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close Stories"
+              className={`p-1 text-white ${story.media.kind === "video" ? "" : "ml-auto"}`}
+            >
               <CloseIcon />
             </button>
           </div>

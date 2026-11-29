@@ -3,8 +3,9 @@
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 
 type Playback = {
-  /** False until the guest's first tap anywhere; then sound stays on for the visit. */
+  /** False until the guest's first tap anywhere; then sound stays on until they mute. */
   soundOn: boolean;
+  toggleSound: () => void;
   /** Only one video or embed plays at a time: the most recently activated. */
   activeId: string | null;
   activate: (id: string) => void;
@@ -18,26 +19,35 @@ const Context = createContext<Playback | null>(null);
 
 export function PlaybackProvider({ children }: { children: ReactNode }) {
   const [soundOn, setSoundOn] = useState(false);
+  // Sound turns on with the guest's first tap. After that only the mute
+  // buttons change it, so muting is never undone by the next tap.
+  const [touched, setTouched] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [paused, setPaused] = useState(false);
 
   useEffect(() => {
-    if (soundOn) return;
-    const unlock = () => setSoundOn(true);
+    if (touched) return;
+    const unlock = (e: Event) => {
+      setTouched(true);
+      // A first tap on a mute button is handled by that button.
+      if (e.target instanceof Element && e.target.closest("[data-sound-toggle]")) return;
+      setSoundOn(true);
+    };
     window.addEventListener("pointerdown", unlock, { once: true, capture: true });
     window.addEventListener("keydown", unlock, { once: true, capture: true });
     return () => {
       window.removeEventListener("pointerdown", unlock, { capture: true });
       window.removeEventListener("keydown", unlock, { capture: true });
     };
-  }, [soundOn]);
+  }, [touched]);
 
+  const toggleSound = useCallback(() => setSoundOn((on) => !on), []);
   const activate = useCallback((id: string) => setActiveId(id), []);
   const release = useCallback((id: string) => setActiveId((current) => (current === id ? null : current)), []);
 
   const value = useMemo(
-    () => ({ soundOn, activeId, activate, release, paused, setPaused }),
-    [soundOn, activeId, activate, release, paused],
+    () => ({ soundOn, toggleSound, activeId, activate, release, paused, setPaused }),
+    [soundOn, toggleSound, activeId, activate, release, paused],
   );
   return <Context value={value}>{children}</Context>;
 }

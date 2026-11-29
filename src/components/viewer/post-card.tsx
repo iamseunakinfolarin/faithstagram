@@ -9,7 +9,7 @@ import type { ViewerChannel, ViewerPost } from "@/lib/viewer/data";
 import { publicCount, timeAgo } from "@/lib/viewer/order";
 import { shareLink, useGuestActions, useOptimisticToggle } from "./actions";
 import { HeartIcon, SaveIcon, ShareIcon } from "./icons";
-import { ClipEmbed, DoubleTap, ImageCarousel, PostImage, ReelVideo } from "./media";
+import { ClipEmbed, DoubleTap, ImageCarousel, PausedMark, PostImage, ReelVideo, SoundButton, useTapToPause } from "./media";
 import { useOnScreen } from "./playback";
 
 export function postUrl(id: string): string {
@@ -214,6 +214,7 @@ export function PostHeader({ post, showFollow = true }: { post: ViewerPost; show
 
 function PostMedia({ post, onDoubleTap, priority }: { post: ViewerPost; onDoubleTap: () => void; priority?: boolean }) {
   const { ref, near, playing } = useOnScreen<HTMLDivElement>(`feed-${post.id}`);
+  const pause = useTapToPause(playing);
   const first = post.media[0];
 
   let body: React.ReactNode = null;
@@ -221,13 +222,21 @@ function PostMedia({ post, onDoubleTap, priority }: { post: ViewerPost; onDouble
     body = <ClipEmbed clip={post.clip} playing={playing} near={near} />;
   } else if (post.format === "video" && first?.playbackId) {
     body = (
-      <DoubleTap onDoubleTap={onDoubleTap} className="aspect-[9/16] max-h-[80vh] w-full bg-black">
-        {near ? (
-          <ReelVideo playbackId={first.playbackId} playing={playing} title={post.caption ?? post.channel.name} />
-        ) : first.thumbUrl ? (
-          <img src={first.thumbUrl} alt="" className="h-full w-full object-cover" />
-        ) : null}
-      </DoubleTap>
+      <div className="relative">
+        <DoubleTap
+          onDoubleTap={onDoubleTap}
+          onSingleTap={pause.toggle}
+          className="aspect-[9/16] max-h-[80vh] w-full bg-black"
+        >
+          {near ? (
+            <ReelVideo playbackId={first.playbackId} playing={pause.playing} title={post.caption ?? post.channel.name} />
+          ) : first.thumbUrl ? (
+            <img src={first.thumbUrl} alt="" className="h-full w-full object-cover" />
+          ) : null}
+          <PausedMark show={pause.userPaused} />
+        </DoubleTap>
+        <SoundButton className="absolute bottom-3 right-3" />
+      </div>
     );
   } else if (post.format === "carousel") {
     body = (

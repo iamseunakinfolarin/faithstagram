@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { MuxPlayerCSSProperties, MuxPlayerRefAttributes } from "@mux/mux-player-react";
 import type { ViewerMedia, ViewerPost } from "@/lib/viewer/data";
-import { HeartIcon } from "./icons";
+import { HeartIcon, PlayIcon, SoundOffIcon, SoundOnIcon } from "./icons";
 import { usePlayback } from "./playback";
 
 const MuxPlayer = dynamic(() => import("@mux/mux-player-react"), {
@@ -33,7 +33,9 @@ export function DoubleTap({
 
   return (
     <div
-      className={`relative select-none ${className ?? ""}`}
+      // Callers may position it themselves (e.g. absolute inset-0 to fill a Reel);
+      // otherwise it is relative so the heart can sit on top.
+      className={`${/\b(absolute|fixed|sticky)\b/.test(className ?? "") ? "" : "relative"} select-none ${className ?? ""}`}
       onPointerUp={(e) => {
         if (e.pointerType === "mouse" && e.button !== 0) return;
         const now = Date.now();
@@ -134,6 +136,56 @@ export function ImageCarousel({ media, priority }: { media: ViewerMedia[]; prior
         </div>
       ) : null}
     </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Pause and sound controls for our own videos
+// ---------------------------------------------------------------------------
+
+/**
+ * Tap to pause. A pause lasts while the video stays on screen; scrolling
+ * away and back starts it again, like other short-video apps.
+ */
+export function useTapToPause(playing: boolean) {
+  const [userPaused, setUserPaused] = useState(false);
+  if (!playing && userPaused) setUserPaused(false);
+  return {
+    playing: playing && !userPaused,
+    userPaused,
+    toggle: () => setUserPaused((p) => !p),
+  };
+}
+
+/** Shown in the middle of a video the guest paused. */
+export function PausedMark({ show }: { show: boolean }) {
+  if (!show) return null;
+  return (
+    <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
+      <span className="rounded-full bg-black/50 p-4 text-white">
+        <PlayIcon width={36} height={36} />
+      </span>
+    </span>
+  );
+}
+
+export function SoundButton({ className }: { className?: string }) {
+  const { soundOn, toggleSound } = usePlayback();
+  return (
+    <button
+      type="button"
+      data-sound-toggle
+      onPointerUp={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        e.stopPropagation();
+        toggleSound();
+      }}
+      aria-label={soundOn ? "Mute" : "Turn sound on"}
+      aria-pressed={!soundOn}
+      className={`rounded-full bg-black/50 p-2 text-white ${className ?? ""}`}
+    >
+      {soundOn ? <SoundOnIcon width={20} height={20} /> : <SoundOffIcon width={20} height={20} />}
+    </button>
   );
 }
 

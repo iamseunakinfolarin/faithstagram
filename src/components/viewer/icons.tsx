@@ -117,6 +117,14 @@ export function SoundOnIcon(p: IconProps) {
   );
 }
 
+export function PlayIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />
+    </Svg>
+  );
+}
+
 export function InstallIcon(p: IconProps) {
   return (
     <Svg {...p}>

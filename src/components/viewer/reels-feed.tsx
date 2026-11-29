@@ -6,10 +6,9 @@ import { APP_NAME } from "@/lib/brand";
 import type { FeedItem, ViewerPost } from "@/lib/viewer/data";
 import { publicCount } from "@/lib/viewer/order";
 import { useInfiniteFeed } from "./home-feed";
-import { SoundOffIcon, SoundOnIcon } from "./icons";
-import { ClipEmbed, DoubleTap, ReelVideo } from "./media";
+import { ClipEmbed, DoubleTap, PausedMark, ReelVideo, SoundButton, useTapToPause } from "./media";
 import { ActionBar, ChannelAvatar, FollowButton, usePostActions } from "./post-card";
-import { useOnScreen, usePlayback } from "./playback";
+import { useOnScreen } from "./playback";
 
 /** Screen height minus the bottom bar and the phone's top and bottom safe areas. */
 const ITEM_HEIGHT = "calc(100dvh - 56px - env(safe-area-inset-top) - env(safe-area-inset-bottom))";
@@ -32,7 +31,7 @@ function ChannelLine({ post }: { post: ViewerPost }) {
 function ReelItem({ post, index }: { post: ViewerPost; index: number }) {
   const { ref, near, playing } = useOnScreen<HTMLElement>(`reel-${post.id}-${index}`);
   const actions = usePostActions(post);
-  const { soundOn } = usePlayback();
+  const pause = useTapToPause(playing);
   const media = post.media[0];
 
   if (post.format === "clip" && post.clip) {
@@ -68,12 +67,13 @@ function ReelItem({ post, index }: { post: ViewerPost; index: number }) {
       style={{ height: ITEM_HEIGHT }}
       aria-label={`Reel from ${post.channel.name}`}
     >
-      <DoubleTap onDoubleTap={() => actions.toggleLike(true)} className="absolute inset-0">
+      <DoubleTap onDoubleTap={() => actions.toggleLike(true)} onSingleTap={pause.toggle} className="absolute inset-0">
         {near ? (
-          <ReelVideo playbackId={media.playbackId} playing={playing} title={post.caption ?? post.channel.name} />
+          <ReelVideo playbackId={media.playbackId} playing={pause.playing} title={post.caption ?? post.channel.name} />
         ) : media.thumbUrl ? (
           <img src={media.thumbUrl} alt="" className="h-full w-full object-cover" />
         ) : null}
+        <PausedMark show={pause.userPaused} />
       </DoubleTap>
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-3 pb-4 pt-16">
@@ -85,9 +85,7 @@ function ReelItem({ post, index }: { post: ViewerPost; index: number }) {
       <div className="absolute bottom-6 right-2">
         <ActionBar actions={actions} layout="column" />
       </div>
-      <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-black/40 p-1.5 text-white">
-        {soundOn ? <SoundOnIcon width={18} height={18} /> : <SoundOffIcon width={18} height={18} />}
-      </span>
+      <SoundButton className="absolute right-3 top-3" />
       {actions.message ? (
         <p role="status" className="absolute left-1/2 top-12 -translate-x-1/2 rounded-full bg-black/70 px-3 py-1 text-xs text-white">
           {actions.message}
