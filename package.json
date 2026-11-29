@@ -13,6 +13,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@marsidev/react-turnstile": "1.6.3",
     "@mux/mux-node": "15.5.0",
     "@mux/mux-player-react": "3.14.1",
     "@mux/mux-uploader-react": "1.6.1",
@@ -27,6 +28,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "1.63.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "20.19.43",
     "@types/react": "19.3.3",

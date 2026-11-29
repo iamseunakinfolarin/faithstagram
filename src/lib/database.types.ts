@@ -89,6 +89,7 @@ export type Database = {
           bio: string | null
           contact_email: string | null
           created_at: string
+          follower_count: number
           handle: string
           id: string
           instagram_handle: string | null
@@ -106,6 +107,7 @@ export type Database = {
           bio?: string | null
           contact_email?: string | null
           created_at?: string
+          follower_count?: number
           handle: string
           id?: string
           instagram_handle?: string | null
@@ -123,6 +125,7 @@ export type Database = {
           bio?: string | null
           contact_email?: string | null
           created_at?: string
+          follower_count?: number
           handle?: string
           id?: string
           instagram_handle?: string | null
