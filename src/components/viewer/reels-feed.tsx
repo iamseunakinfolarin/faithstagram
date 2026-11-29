@@ -11,7 +11,8 @@ import { ClipEmbed, DoubleTap, ReelVideo } from "./media";
 import { ActionBar, ChannelAvatar, FollowButton, usePostActions } from "./post-card";
 import { useOnScreen, usePlayback } from "./playback";
 
-const ITEM_HEIGHT = "calc(100dvh - 56px - env(safe-area-inset-bottom))";
+/** Screen height minus the bottom bar and the phone's top and bottom safe areas. */
+const ITEM_HEIGHT = "calc(100dvh - 56px - env(safe-area-inset-top) - env(safe-area-inset-bottom))";
 
 function ChannelLine({ post }: { post: ViewerPost }) {
   return (

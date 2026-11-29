@@ -42,7 +42,7 @@ export default async function PostPage({ params }: Props) {
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line/60 bg-night/95 px-4 py-3 backdrop-blur">
+      <header className="sticky top-[env(safe-area-inset-top)] z-30 flex items-center gap-3 border-b border-line/60 bg-night/95 px-4 py-3 backdrop-blur">
         <Link href="/" className="font-display text-xl text-ink">
           {APP_NAME}
         </Link>

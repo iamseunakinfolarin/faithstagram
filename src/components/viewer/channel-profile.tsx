@@ -21,7 +21,7 @@ export function ChannelProfileView({ channel }: { channel: ChannelProfile }) {
 
   return (
     <div>
-      <header className="sticky top-0 z-30 border-b border-line/60 bg-night/95 px-4 py-3 backdrop-blur">
+      <header className="sticky top-[env(safe-area-inset-top)] z-30 border-b border-line/60 bg-night/95 px-4 py-3 backdrop-blur">
         <h1 className="truncate text-lg font-semibold text-ink">@{channel.handle}</h1>
       </header>
 

@@ -9,7 +9,7 @@ export default async function SavedPage() {
   const page = await getSavedPage(0);
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-line/60 bg-night/95 px-4 py-3 backdrop-blur">
+      <header className="sticky top-[env(safe-area-inset-top)] z-30 border-b border-line/60 bg-night/95 px-4 py-3 backdrop-blur">
         <h1 className="font-display text-2xl text-ink">Saved</h1>
       </header>
       <SavedList initialItems={page.items} initialOffset={page.nextOffset} />
