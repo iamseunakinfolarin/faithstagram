@@ -1,0 +1,54 @@
+import { describe, expect, it } from "vitest";
+import { formatDuration, isVideoFile, reelProblem, runLimited, takeFiles } from "./bulk";
+
+describe("reelProblem", () => {
+  it("accepts a vertical video of 3 minutes or less", () => {
+    expect(reelProblem({ width: 720, height: 1280, duration: 180 })).toBeNull();
+    expect(reelProblem({ width: 720, height: 1280, duration: 180.4 })).toBeNull();
+  });
+  it("rejects landscape and square video", () => {
+    expect(reelProblem({ width: 1920, height: 1080, duration: 30 })).toMatch(/vertical/);
+    expect(reelProblem({ width: 1080, height: 1080, duration: 30 })).toMatch(/vertical/);
+  });
+  it("rejects video over 3 minutes with its length", () => {
+    expect(reelProblem({ width: 720, height: 1280, duration: 252 })).toBe("4:12 long. The limit is 3:00.");
+  });
+  it("rejects an unreadable length", () => {
+    expect(reelProblem({ width: 720, height: 1280, duration: Number.NaN })).toMatch(/length/);
+  });
+});
+
+describe("helpers", () => {
+  it("formats durations", () => {
+    expect(formatDuration(5)).toBe("0:05");
+    expect(formatDuration(140.38)).toBe("2:20");
+  });
+  it("recognises video files by type or extension", () => {
+    expect(isVideoFile({ name: "a.bin", type: "video/mp4" })).toBe(true);
+    expect(isVideoFile({ name: "IMG_1.MOV", type: "" })).toBe(true);
+    expect(isVideoFile({ name: "photo.jpg", type: "image/jpeg" })).toBe(false);
+  });
+  it("keeps at most 20 files", () => {
+    const { kept, skipped } = takeFiles(Array.from({ length: 23 }, (_, i) => i));
+    expect(kept).toHaveLength(20);
+    expect(skipped).toBe(3);
+  });
+});
+
+describe("runLimited", () => {
+  it("never runs more than the limit at once and finishes every task", async () => {
+    let running = 0;
+    let peak = 0;
+    const done: number[] = [];
+    await runLimited(Array.from({ length: 10 }, (_, i) => i), 3, async (i) => {
+      running++;
+      peak = Math.max(peak, running);
+      await new Promise((r) => setTimeout(r, 5));
+      running--;
+      if (i === 4) throw new Error("one failure");
+      done.push(i);
+    });
+    expect(peak).toBe(3);
+    expect(done).toHaveLength(9);
+  });
+});

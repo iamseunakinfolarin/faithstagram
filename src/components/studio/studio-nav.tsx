@@ -7,6 +7,7 @@ const items = [
   { href: "/studio", label: "Dashboard", ready: false },
   { href: "/studio/channels", label: "Channels", ready: true },
   { href: "/studio/posts/new", label: "New post", ready: true },
+  { href: "/studio/bulk", label: "Bulk upload", ready: true },
   { href: "/studio/queue", label: "Queue", ready: true },
   { href: "/studio/stories", label: "Stories", ready: true },
   { href: "/studio/inbox", label: "Inbox", ready: false },
