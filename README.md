@@ -50,6 +50,9 @@ pnpm dev
 | `MUX_TOKEN_SECRET` | server only | Mux access token secret |
 | `MUX_WEBHOOK_SECRET` | server only | signing secret of the Mux webhook at `/api/webhooks/mux` |
 | `YOUTUBE_API_KEY` | server only | Google Cloud key restricted to the YouTube Data API v3 |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | browser | Cloudflare Turnstile site key (public; set as Config, not Secret, in Vercel). The Turnstile secret key goes only in Supabase CAPTCHA settings. |
+
+Guest likes, saves, shares, follows and Story views need **Allow anonymous sign-ins** and **CAPTCHA protection (Cloudflare Turnstile)** turned on in Supabase Authentication.
 
 ## Database
 
