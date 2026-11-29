@@ -80,8 +80,10 @@ export async function POST(request: Request) {
   } catch (err) {
     await supabase.from("post_media").delete().eq("id", media.id);
     const status = typeof err === "object" && err && "status" in err ? Number(err.status) : 0;
-    const reason =
-      status === 401 || status === 403
+    const text = err instanceof Error ? err.message : "";
+    const reason = /limited to \d+ assets/i.test(text)
+      ? "Your Mux plan's video limit is reached (the free plan holds 10 videos). Add a payment method in Mux (Settings, Billing) or delete old videos, then press Retry."
+      : status === 401 || status === 403
         ? "Mux rejected the access token. Check MUX_TOKEN_ID and MUX_TOKEN_SECRET in Vercel (Mux Video read and write), then redeploy."
         : `Mux could not create the upload${status ? ` (status ${status})` : ""}: ${
             err instanceof Error ? err.message : "unknown error"
