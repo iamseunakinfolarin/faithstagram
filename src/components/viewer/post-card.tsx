@@ -2,6 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element -- channel photos from our avatars bucket */
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import { APP_NAME } from "@/lib/brand";
 import { publicEnv } from "@/lib/env";
@@ -212,7 +213,18 @@ export function PostHeader({ post, showFollow = true }: { post: ViewerPost; show
   );
 }
 
-function PostMedia({ post, onDoubleTap, priority }: { post: ViewerPost; onDoubleTap: () => void; priority?: boolean }) {
+function PostMedia({
+  post,
+  onDoubleTap,
+  priority,
+  feed,
+}: {
+  post: ViewerPost;
+  onDoubleTap: () => void;
+  priority?: boolean;
+  feed?: boolean;
+}) {
+  const router = useRouter();
   const { ref, near, playing } = useOnScreen<HTMLDivElement>(`feed-${post.id}`);
   const pause = useTapToPause(playing);
   const first = post.media[0];
@@ -223,10 +235,13 @@ function PostMedia({ post, onDoubleTap, priority }: { post: ViewerPost; onDouble
   } else if (post.format === "video" && first?.playbackId) {
     body = (
       <div className="relative">
+        {/* In the Home feed a Reel is cropped to 4:5 so the whole post fits on
+            screen, and a tap opens it full screen in Reels. Elsewhere it shows
+            at 9:16 and a tap pauses it. */}
         <DoubleTap
           onDoubleTap={onDoubleTap}
-          onSingleTap={pause.toggle}
-          className="aspect-[9/16] max-h-[80vh] w-full bg-black"
+          onSingleTap={feed ? () => router.push(`/reels?start=${post.id}`) : pause.toggle}
+          className={feed ? "aspect-[4/5] w-full bg-black" : "aspect-[9/16] max-h-[80vh] w-full bg-black"}
         >
           {near ? (
             <ReelVideo playbackId={first.playbackId} playing={pause.playing} title={post.caption ?? post.channel.name} />
@@ -256,14 +271,15 @@ function PostMedia({ post, onDoubleTap, priority }: { post: ViewerPost; onDouble
   return <div ref={ref}>{body}</div>;
 }
 
-export function PostCard({ post, priority }: { post: ViewerPost; priority?: boolean }) {
+/** `feed`: shown in the Home feed (4:5 Reels that open full screen, and a snap point). */
+export function PostCard({ post, priority, feed }: { post: ViewerPost; priority?: boolean; feed?: boolean }) {
   const actions = usePostActions(post);
   const likes = publicCount(actions.likes);
 
   return (
-    <article className="border-b border-line/60 pb-4">
+    <article className={`border-b border-line/60 pb-4 ${feed ? "snap-start" : ""}`}>
       <PostHeader post={post} />
-      <PostMedia post={post} priority={priority} onDoubleTap={() => actions.toggleLike(true)} />
+      <PostMedia post={post} priority={priority} feed={feed} onDoubleTap={() => actions.toggleLike(true)} />
       <div className="space-y-2 px-3 pt-3">
         <ActionBar actions={actions} />
         {likes !== null ? (

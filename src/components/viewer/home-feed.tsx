@@ -42,6 +42,35 @@ export function useInfiniteFeed(kind: FeedKind | "saved", initialItems: FeedItem
   return { items, sentinel, loading, done: !cursor };
 }
 
+/**
+ * Gentle snapping for the Home feed: a fast flick scrolls freely, and when
+ * the guest slows down near a post it settles with the post's top just under
+ * the header ("proximity" snapping, built into the browser). Applied to the
+ * page while Home is open and removed when the guest leaves. Touch screens only.
+ */
+export function HomeSnap() {
+  useEffect(() => {
+    // Touch screens only. With a mouse wheel, browsers snap after every
+    // wheel step and pull the page back, so desktop keeps free scrolling.
+    if (!window.matchMedia("(pointer: coarse)").matches) return;
+    const root = document.documentElement;
+    const header = document.querySelector<HTMLElement>("[data-home-header]");
+    const update = () => {
+      const height = header?.offsetHeight ?? 0;
+      root.style.scrollPaddingTop = `calc(env(safe-area-inset-top) + ${height}px)`;
+    };
+    update();
+    root.style.scrollSnapType = "y proximity";
+    window.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("resize", update);
+      root.style.scrollSnapType = "";
+      root.style.scrollPaddingTop = "";
+    };
+  }, []);
+  return null;
+}
+
 export function HomeFeed({ initialItems, initialCursor }: { initialItems: FeedItem[]; initialCursor: string | null }) {
   const { items, sentinel, loading } = useInfiniteFeed("home", initialItems, initialCursor);
 
@@ -53,7 +82,7 @@ export function HomeFeed({ initialItems, initialCursor }: { initialItems: FeedIt
     <div>
       {items.map((item, i) =>
         isPost(item) ? (
-          <PostCard key={`${item.id}-${i}`} post={item} priority={i === 0} />
+          <PostCard key={`${item.id}-${i}`} post={item} priority={i === 0} feed />
         ) : (
           <div key={`caught-up-${i}`} className="flex flex-col items-center gap-1 px-6 py-8 text-center">
             <span className="text-2xl text-accent" aria-hidden="true">✓</span>

@@ -29,6 +29,7 @@ export function DoubleTap({
 }) {
   const last = useRef(0);
   const single = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const down = useRef<{ x: number; y: number; t: number } | null>(null);
   const [burst, setBurst] = useState(0);
 
   return (
@@ -36,8 +37,18 @@ export function DoubleTap({
       // Callers may position it themselves (e.g. absolute inset-0 to fill a Reel);
       // otherwise it is relative so the heart can sit on top.
       className={`${/\b(absolute|fixed|sticky)\b/.test(className ?? "") ? "" : "relative"} select-none ${className ?? ""}`}
+      onPointerDown={(e) => {
+        down.current = { x: e.clientX, y: e.clientY, t: Date.now() };
+      }}
+      onPointerCancel={() => {
+        down.current = null;
+      }}
       onPointerUp={(e) => {
         if (e.pointerType === "mouse" && e.button !== 0) return;
+        // Only a quick touch that barely moved is a tap; a swipe to scroll is not.
+        const start = down.current;
+        down.current = null;
+        if (!start || Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10 || Date.now() - start.t > 500) return;
         const now = Date.now();
         if (now - last.current < 300) {
           if (single.current) clearTimeout(single.current);
