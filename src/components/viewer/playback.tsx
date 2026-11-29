@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 
 type Playback = {
   /** False until the guest's first tap anywhere; then sound stays on for the visit. */
@@ -52,7 +52,10 @@ export function usePlayback(): Playback {
  * Tracks whether an element is near the screen (to mount heavy players) and
  * mostly on screen (to play). Registers as the active player when visible.
  */
-export function useOnScreen<T extends HTMLElement>(id: string, options: { playThreshold?: number } = {}) {
+export function useOnScreen<T extends HTMLElement>(name: string, options: { playThreshold?: number } = {}) {
+  // Unique per mounted player: the same post can appear more than once in an
+  // endless feed, and each copy must play (and stop) on its own.
+  const id = `${name}:${useId()}`;
   const ref = useRef<T>(null);
   const [near, setNear] = useState(false);
   const { activeId, activate, release, paused } = usePlayback();

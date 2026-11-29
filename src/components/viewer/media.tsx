@@ -158,9 +158,11 @@ export function ReelVideo({
   onProgress?: (fraction: number) => void;
 }) {
   const player = useRef<MuxPlayerRefAttributes | null>(null);
+  const playingRef = useRef(playing);
   const { soundOn } = usePlayback();
 
   useEffect(() => {
+    playingRef.current = playing;
     const el = player.current;
     if (!el) return;
     if (playing) el.play()?.catch(() => undefined);
@@ -184,6 +186,10 @@ export function ReelVideo({
       nohotkeys
       accentColor="#E8B04B"
       onEnded={onEnded}
+      // The player can finish loading after it was told to play.
+      onLoadedMetadata={(e) => {
+        if (playingRef.current) (e.target as HTMLVideoElement).play()?.catch(() => undefined);
+      }}
       onTimeUpdate={(e) => {
         const el = e.target as HTMLVideoElement;
         if (onProgress && el.duration) onProgress(el.currentTime / el.duration);
