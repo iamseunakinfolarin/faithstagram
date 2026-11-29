@@ -139,16 +139,32 @@ export function BulkUploader({ channels }: { channels: Channel[] }) {
     }
   }
 
-  async function uploadOne(row: Row & { postId: string }) {
+  /**
+   * Creates this file's draft just before uploading it. If the upload cannot
+   * start (for example Mux refuses it), the draft is removed again so no empty
+   * drafts are left in the Queue; Retry then starts from scratch.
+   */
+  async function uploadOne(row: Row) {
     patch(row.key, { phase: "uploading", progress: 0, error: null });
+    let postId = row.postId;
     try {
+      if (!postId) {
+        const created = await createReelDrafts(channelId, 1);
+        if (!created.ok) throw new Error(created.error);
+        postId = created.postIds[0];
+        patch(row.key, { postId });
+      }
       const res = await fetch("/api/studio/mux/upload", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ postId: row.postId }),
+        body: JSON.stringify({ postId }),
       });
       const body = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
-      if (!res.ok || !body.url) throw new Error(body.error ?? "Could not start the upload.");
+      if (!res.ok || !body.url) {
+        await deleteDraft(postId).catch(() => undefined);
+        patch(row.key, { postId: null });
+        throw new Error(body.error ?? "Could not start the upload.");
+      }
       await putToMux(body.url, row.file, (progress) => patch(row.key, { progress }));
       patch(row.key, { phase: "uploaded", progress: 1 });
     } catch (e) {
@@ -163,21 +179,13 @@ export function BulkUploader({ channels }: { channels: Channel[] }) {
     if (!waiting.length) return;
     setBusy(true);
     setNotice(null);
-    const created = await createReelDrafts(channelId, waiting.length);
-    if (!created.ok) {
-      setNotice(created.error);
-      setBusy(false);
-      return;
-    }
-    const assigned = waiting.map((r, i) => ({ ...r, postId: created.postIds[i], phase: "queued" as const }));
-    setRows((list) => list.map((r) => assigned.find((a) => a.key === r.key) ?? r));
-    await runLimited(assigned, BULK_CONCURRENCY, uploadOne);
+    setRows((list) => list.map((r) => (r.phase === "waiting" ? { ...r, phase: "queued" } : r)));
+    await runLimited(waiting, BULK_CONCURRENCY, uploadOne);
     setBusy(false);
   }
 
   async function retry(row: Row) {
-    if (!row.postId) return;
-    await uploadOne({ ...row, postId: row.postId }).catch(() => undefined);
+    await uploadOne(row).catch(() => undefined);
   }
 
   function removeRow(row: Row) {

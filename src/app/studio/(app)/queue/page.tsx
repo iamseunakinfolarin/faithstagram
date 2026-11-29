@@ -6,6 +6,8 @@ import { mediaThumb } from "@/lib/media";
 import { createClient } from "@/lib/supabase/server";
 import { LocalTime } from "@/components/studio/local-time";
 import { buttonPrimary, FORMAT_LABELS, STATUS_STYLES } from "@/components/studio/ui";
+import { isEmptyDraft } from "@/lib/studio/drafts";
+import { EmptyDraftsButton } from "./empty-drafts-button";
 import { QueueActions } from "./queue-actions";
 
 const TABS = [
@@ -37,7 +39,7 @@ export default async function QueuePage({
   let query = supabase
     .from("posts")
     .select(
-      "id, format, status, caption, publish_at, updated_at, show_in_feed, clip_platform, channels ( name ), post_media ( kind, position, thumb_path, storage_path, provider_playback_id )",
+      "id, format, status, caption, card, clip_url, publish_at, updated_at, show_in_feed, clip_platform, channels ( name ), post_media ( kind, position, thumb_path, storage_path, provider_asset_id, provider_playback_id, status, created_at )",
     )
     .eq("status", tab.status)
     .in("channel_id", memberChannelIds.length ? memberChannelIds : ["00000000-0000-0000-0000-000000000000"])
@@ -51,6 +53,7 @@ export default async function QueuePage({
         : query.order("updated_at", { ascending: false });
   const { data: posts, error } = await query;
 
+  const emptyCount = tab.status === "draft" ? (posts ?? []).filter((p) => isEmptyDraft(p)).length : 0;
   const href = (t: string, c: string | null) => `/studio/queue?tab=${t}${c ? `&channel=${c}` : ""}`;
 
   return (
@@ -102,6 +105,12 @@ export default async function QueuePage({
       </div>
 
       {error ? <p className="mt-6 text-sm text-red-700">Could not load posts: {error.message}</p> : null}
+
+      {tab.status === "draft" ? (
+        <div className="mt-4">
+          <EmptyDraftsButton count={emptyCount} channelId={channelId} />
+        </div>
+      ) : null}
 
       <ul className="mt-6 divide-y divide-stone-200 overflow-hidden rounded-2xl border border-stone-200 bg-white">
         {(posts ?? []).map((post) => {
