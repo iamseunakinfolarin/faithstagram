@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isEmptyDraft, type DraftLike } from "./drafts";
+import { isEmptyDraft, uploadStalled, type DraftLike } from "./drafts";
 
 const now = Date.parse("2026-11-29T12:00:00Z");
 const old = "2026-11-29T10:00:00Z";
@@ -31,5 +31,17 @@ describe("isEmptyDraft", () => {
   });
   it("only applies to drafts", () => {
     expect(isEmptyDraft({ ...base, status: "published" }, now)).toBe(false);
+  });
+});
+
+describe("uploadStalled", () => {
+  const m = { status: "pending", provider_asset_id: null, created_at: "2026-11-29T10:30:00Z" };
+  it("is stalled when Mux never got the file after an hour", () => {
+    expect(uploadStalled(m, now)).toBe(true);
+  });
+  it("is not stalled while recent, once Mux has it, or once processed", () => {
+    expect(uploadStalled({ ...m, created_at: "2026-11-29T11:30:00Z" }, now)).toBe(false);
+    expect(uploadStalled({ ...m, provider_asset_id: "mux1" }, now)).toBe(false);
+    expect(uploadStalled({ ...m, status: "ready" }, now)).toBe(false);
   });
 });

@@ -28,3 +28,11 @@ export function isEmptyDraft(post: DraftLike, now = Date.now()): boolean {
   }
   return now - new Date(post.updated_at).getTime() > EMPTY_DRAFT_GRACE_MS;
 }
+
+/** A video upload was prepared but the file never reached Mux within an hour. */
+export function uploadStalled(
+  media: { status: string; provider_asset_id: string | null; created_at: string },
+  now = Date.now(),
+): boolean {
+  return media.status === "pending" && !media.provider_asset_id && now - new Date(media.created_at).getTime() > 60 * 60 * 1000;
+}

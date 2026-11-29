@@ -1,3 +1,4 @@
+import { uploadStalled } from "@/lib/studio/drafts";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -104,6 +105,8 @@ export default async function EditPostPage({ params }: { params: Promise<{ id: s
                       height: media[0].height,
                       captionTrackId: media[0].caption_track_id,
                       captionsNotNeeded: media[0].captions_not_needed,
+                      // Mux never received the file: no asset an hour after the upload was prepared.
+                      stalled: uploadStalled(media[0]),
                     }
                   : null
               }

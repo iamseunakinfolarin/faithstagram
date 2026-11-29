@@ -19,6 +19,8 @@ type Media = {
   height: number | null;
   captionTrackId: string | null;
   captionsNotNeeded: boolean;
+  /** The upload was prepared but the file never reached Mux. */
+  stalled?: boolean;
 };
 
 /** 3 minutes. The database allows 1 extra second for rounding. */
@@ -42,7 +44,7 @@ export function ReelEditor({
   const [uploaderKey, setUploaderKey] = useState(0);
   const waiting =
     (uploaded && !media?.playbackId) ||
-    media?.status === "pending" ||
+    (media?.status === "pending" && !media.stalled) ||
     media?.status === "processing" ||
     (media?.status === "ready" && !media.captionTrackId && !media.captionsNotNeeded);
 
@@ -82,7 +84,7 @@ export function ReelEditor({
     return body.url;
   }
 
-  const showUploader = !media || media.status === "failed" || replacing;
+  const showUploader = !media || media.status === "failed" || media.stalled || replacing;
 
   return (
     <section className={`${card} space-y-5`}>
@@ -92,6 +94,11 @@ export function ReelEditor({
         <div className="space-y-2">
           {media?.status === "failed" ? (
             <p className="text-sm text-red-700">Mux could not process the last upload. Try another file.</p>
+          ) : null}
+          {media?.stalled ? (
+            <p className="text-sm text-red-700">
+              The last upload did not finish, so there is no video yet. Choose the video again.
+            </p>
           ) : null}
           <p className="text-sm text-stone-600">Vertical video, {MAX_LABEL} or shorter.</p>
           <MuxUploader
