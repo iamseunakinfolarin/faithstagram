@@ -229,27 +229,48 @@ export function ReelVideo({
    * refuses for a video that was not started by a tap). If playing with sound
    * is refused, play muted instead and show sound as off.
    */
-  const start = useCallback(
+  const playMuted = useCallback(
     (el: MuxPlayerRefAttributes | HTMLVideoElement) => {
-      const attempt = el.play();
-      attempt?.catch((err: unknown) => {
-        if (err instanceof DOMException && err.name === "NotAllowedError" && !el.muted) {
-          el.muted = true;
-          soundBlocked();
-          el.play()?.catch(() => undefined);
-        }
-      });
+      if (!el.muted) {
+        el.muted = true;
+        soundBlocked();
+      }
+      el.play()?.catch(() => undefined);
     },
     [soundBlocked],
+  );
+
+  const start = useCallback(
+    (el: MuxPlayerRefAttributes | HTMLVideoElement) => {
+      el.play()?.catch((err: unknown) => {
+        // Refused (not allowed to play with sound): play muted. Other errors,
+        // such as a play interrupted while loading, are retried when ready.
+        const name = typeof err === "object" && err && "name" in err ? String(err.name) : "";
+        if (name === "NotAllowedError") playMuted(el);
+      });
+    },
+    [playMuted],
   );
 
   useEffect(() => {
     playingRef.current = playing;
     const el = player.current;
     if (!el) return;
-    if (playing) start(el);
-    else el.pause();
-  }, [playing, start]);
+    if (!playing) {
+      el.pause();
+      return;
+    }
+    start(el);
+    // Backstop: if it has loaded enough to play but is still paused, the phone
+    // most likely refused sound without saying so: start it muted. (Still
+    // loading on a slow connection is left alone; canplay starts it.)
+    const backstop = setTimeout(() => {
+      const current = player.current;
+      const ready = (current as unknown as HTMLMediaElement | null)?.readyState ?? 0;
+      if (playingRef.current && current?.paused && ready >= 2) playMuted(current);
+    }, 1500);
+    return () => clearTimeout(backstop);
+  }, [playing, start, playMuted]);
 
   return (
     <MuxPlayer
@@ -271,6 +292,11 @@ export function ReelVideo({
       // The player can finish loading after it was told to play.
       onLoadedMetadata={(e) => {
         if (playingRef.current) start(e.target as HTMLVideoElement);
+      }}
+      // ...or became ready after an earlier attempt was dropped.
+      onCanPlay={(e) => {
+        const el = e.target as HTMLVideoElement;
+        if (playingRef.current && el.paused) start(el);
       }}
       onTimeUpdate={(e) => {
         const el = e.target as HTMLVideoElement;
