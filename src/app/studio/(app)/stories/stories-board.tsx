@@ -98,7 +98,7 @@ function ChannelStories({ channel, days }: { channel: BoardChannel; days: { toda
             onChange={(e) => run(() => setStoriesPerDay(channel.id, Number(e.target.value)))}
             className="rounded-lg border border-stone-300 bg-white px-2 py-1"
           >
-            {[0, 1, 2, 3, 4, 5].map((n) => (
+            {Array.from({ length: 21 }, (_, n) => n).map((n) => (
               <option key={n} value={n}>
                 {n}
               </option>

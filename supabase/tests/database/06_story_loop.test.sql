@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(20);
+select plan(22);
 
 insert into auth.users (id, email, aud, role, is_anonymous) values
   ('a0000000-0000-4000-8000-000000000001', 'editor-a@test.invalid', 'authenticated', 'authenticated', false),
@@ -166,6 +166,17 @@ update public.channels set stories_per_day = 2 where id = '20000000-0000-4000-80
 select is_empty(
   $$ select 1 from live_stories where position = 3 $$,
   'lowering the daily number removes the extra loop picks'
+);
+
+-- Channels can run up to 20 Stories a day
+reset role;
+select lives_ok(
+  $$ update public.channels set stories_per_day = 20 where id = '20000000-0000-4000-8000-00000000000a' $$,
+  'a channel can run 20 Stories a day'
+);
+select throws_ok(
+  $$ update public.channels set stories_per_day = 21 where id = '20000000-0000-4000-8000-00000000000a' $$,
+  '23514', null, 'a channel cannot run more than 20 Stories a day'
 );
 
 select * from finish();

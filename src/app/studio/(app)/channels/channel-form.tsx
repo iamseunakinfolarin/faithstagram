@@ -166,11 +166,11 @@ export function ChannelForm({
               id="stories_per_day"
               name="stories_per_day"
               key={kind}
-              defaultValue={kind === "curated" ? 0 : (channel?.stories_per_day ?? 3)}
+              defaultValue={kind === "curated" ? 0 : (channel?.stories_per_day ?? 10)}
               disabled={kind === "curated"}
               className={inputClass}
             >
-              {[0, 1, 2, 3, 4, 5].map((n) => (
+              {Array.from({ length: 21 }, (_, n) => n).map((n) => (
                 <option key={n} value={n}>
                   {n}
                 </option>

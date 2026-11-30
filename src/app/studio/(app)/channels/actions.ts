@@ -39,7 +39,7 @@ const ChannelSchema = z
     name: z.string().trim().min(1, "Enter a name.").max(60, "Keep the name under 60 characters."),
     bio: optionalText(300),
     status: z.enum(["active", "hidden"]),
-    stories_per_day: z.coerce.number().int().min(0).max(5, "Choose 0 to 5."),
+    stories_per_day: z.coerce.number().int().min(0).max(20, "Choose 0 to 20."),
     youtube_channel_id: optionalText(100),
     tiktok_handle: optionalText(100).transform((v) => v?.replace(/^@/, "") ?? null),
     instagram_handle: optionalText(100).transform((v) => v?.replace(/^@/, "") ?? null),

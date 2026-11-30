@@ -57,8 +57,8 @@ export async function removeStory(storyId: string): Promise<StoryActionResult> {
 
 export async function setStoriesPerDay(channelId: string, value: number): Promise<StoryActionResult> {
   await requireStaff();
-  if (!uuid.safeParse(channelId).success || !Number.isInteger(value) || value < 0 || value > 5) {
-    return { ok: false, error: "Choose 0 to 5." };
+  if (!uuid.safeParse(channelId).success || !Number.isInteger(value) || value < 0 || value > 20) {
+    return { ok: false, error: "Choose 0 to 20." };
   }
   const supabase = await createClient();
   const { data, error } = await supabase
