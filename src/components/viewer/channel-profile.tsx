@@ -14,7 +14,8 @@ export function ChannelProfileView({ channel }: { channel: ChannelProfile }) {
   const [tab, setTab] = useState<"posts" | "reels">("posts");
   const [followers, setFollowers] = useState(channel.followerCount);
   const ring = ringFor(channel.id);
-  const posts = channel.posts.filter((p) => p.format !== "video" && p.format !== "clip");
+  // Like Instagram: the main grid shows everything, the Reels tab only videos.
+  const posts = channel.posts;
   const reels = channel.posts.filter((p) => p.format === "video" || p.format === "clip");
   const shown = tab === "posts" ? posts : reels;
   const followerCount = publicCount(followers);

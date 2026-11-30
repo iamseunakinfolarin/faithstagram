@@ -1,0 +1,110 @@
+import { expect, test, type Page } from "@playwright/test";
+import sharp from "sharp";
+
+const noSideScroll = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+
+/** A live post ID, read from the channel page grid. */
+async function firstPostId(page: Page): Promise<string> {
+  await page.goto("/c/benidahosa");
+  const href = await page.locator('a[href^="/p/"]').first().getAttribute("href");
+  expect(href).toBeTruthy();
+  return href!.split("/p/")[1];
+}
+
+test.describe("viewer app at phone width", () => {
+  test("Home: header, bottom bar, posts, no sideways scroll", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("[data-home-header]")).toContainText("Faithstagram");
+    await expect(page.getByRole("navigation").locator("a")).toHaveCount(5);
+    await expect(page.locator("article").first()).toBeVisible();
+    expect(await noSideScroll(page)).toBe(true);
+  });
+
+  test("Home: Reels show at 4:5 and a tap opens them full screen", async ({ page }) => {
+    await page.goto("/");
+    const video = page.locator("article .aspect-\\[4\\/5\\]").first();
+    await expect(video).toBeVisible();
+    const box = (await video.boundingBox())!;
+    expect(box.width / box.height).toBeCloseTo(0.8, 1);
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await page.waitForURL(/\/reels\?start=[0-9a-f-]{36}/);
+  });
+
+  test("Reels: tap pauses and resumes, mute button toggles", async ({ page }) => {
+    await page.goto("/reels");
+    const reel = page.locator("section[aria-label^='Reel from']").first();
+    await expect(reel).toBeVisible();
+    await page.waitForTimeout(1500); // let it become the active player
+    const box = (await reel.boundingBox())!;
+    const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    const pausedMark = reel.locator("svg path[d^='M8 5.5']");
+    await page.mouse.click(centre.x, centre.y);
+    await expect(pausedMark).toHaveCount(1);
+    await page.mouse.click(centre.x, centre.y);
+    await expect(pausedMark).toHaveCount(0);
+
+    const sound = reel.locator("button[data-sound-toggle]");
+    const before = await sound.getAttribute("aria-label");
+    await sound.click();
+    await expect(sound).not.toHaveAttribute("aria-label", before!);
+    expect(await noSideScroll(page)).toBe(true);
+  });
+
+  test("Channel page: name and a grid that includes Reels", async ({ page }) => {
+    await page.goto("/c/benidahosa");
+    await expect(page.getByText("Bishop Ben Idahosa").first()).toBeVisible();
+    // The default Posts tab shows every format, Reels included.
+    await expect(page.locator('a[href^="/p/"]').first()).toBeVisible();
+    await page.getByRole("tab", { name: "Reels" }).click();
+    await expect(page.locator('a[href^="/p/"]').first()).toBeVisible();
+    expect(await noSideScroll(page)).toBe(true);
+  });
+
+  test("Post page: link-preview tags and Open Faithstagram", async ({ page }) => {
+    const id = await firstPostId(page);
+    await page.goto(`/p/${id}`);
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", new RegExp(`/api/og/${id}$`));
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", /.+/);
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute("content", "summary_large_image");
+    await expect(page.getByRole("link", { name: "Open Faithstagram" })).toBeVisible();
+  });
+
+  test("Share image: 1200x630 JPEG under 300 KB", async ({ page, request }) => {
+    const id = await firstPostId(page);
+    const res = await request.get(`/api/og/${id}`);
+    expect(res.status()).toBe(200);
+    expect(res.headers()["content-type"]).toBe("image/jpeg");
+    const body = await res.body();
+    expect(body.length).toBeLessThan(300 * 1024);
+    const meta = await sharp(body).metadata();
+    expect([meta.width, meta.height]).toEqual([1200, 630]);
+  });
+
+  test("Security headers, manifest and icons", async ({ request }) => {
+    const home = await request.get("/");
+    expect(home.headers()["x-content-type-options"]).toBe("nosniff");
+    expect(home.headers()["x-frame-options"]).toBe("DENY");
+    expect(home.headers()["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+    const manifest = await (await request.get("/manifest.webmanifest")).json();
+    expect(manifest.name).toBe("Faithstagram");
+    expect(manifest.display).toBe("standalone");
+    for (const icon of manifest.icons as { src: string }[]) {
+      expect((await request.get(icon.src)).status()).toBe(200);
+    }
+    expect((await request.get("/apple-icon.png")).status()).toBe(200);
+  });
+
+  test("Studio is closed to signed-out visitors", async ({ page }) => {
+    await page.goto("/studio/queue");
+    await expect(page).toHaveURL(/\/studio\/login/);
+    await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+  });
+
+  test("Explore and Suggest show Coming soon", async ({ page }) => {
+    for (const path of ["/explore", "/suggest"]) {
+      await page.goto(path);
+      await expect(page.getByText(/coming soon/i).first()).toBeVisible();
+    }
+  });
+});
