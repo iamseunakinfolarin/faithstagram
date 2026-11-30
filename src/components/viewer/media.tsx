@@ -2,7 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element -- media is already sized WebP from our bucket */
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { MuxPlayerCSSProperties, MuxPlayerRefAttributes } from "@mux/mux-player-react";
 import type { ViewerMedia, ViewerPost } from "@/lib/viewer/data";
 import { HeartIcon, PlayIcon, SoundOffIcon, SoundOnIcon } from "./icons";
@@ -222,15 +222,34 @@ export function ReelVideo({
 }) {
   const player = useRef<MuxPlayerRefAttributes | null>(null);
   const playingRef = useRef(playing);
-  const { soundOn } = usePlayback();
+  const { soundOn, soundBlocked } = usePlayback();
+
+  /**
+   * Phones only let a video start by itself with sound in some cases (iPhone
+   * refuses for a video that was not started by a tap). If playing with sound
+   * is refused, play muted instead and show sound as off.
+   */
+  const start = useCallback(
+    (el: MuxPlayerRefAttributes | HTMLVideoElement) => {
+      const attempt = el.play();
+      attempt?.catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === "NotAllowedError" && !el.muted) {
+          el.muted = true;
+          soundBlocked();
+          el.play()?.catch(() => undefined);
+        }
+      });
+    },
+    [soundBlocked],
+  );
 
   useEffect(() => {
     playingRef.current = playing;
     const el = player.current;
     if (!el) return;
-    if (playing) el.play()?.catch(() => undefined);
+    if (playing) start(el);
     else el.pause();
-  }, [playing]);
+  }, [playing, start]);
 
   return (
     <MuxPlayer
@@ -251,7 +270,7 @@ export function ReelVideo({
       onEnded={onEnded}
       // The player can finish loading after it was told to play.
       onLoadedMetadata={(e) => {
-        if (playingRef.current) (e.target as HTMLVideoElement).play()?.catch(() => undefined);
+        if (playingRef.current) start(e.target as HTMLVideoElement);
       }}
       onTimeUpdate={(e) => {
         const el = e.target as HTMLVideoElement;

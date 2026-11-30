@@ -6,6 +6,8 @@ type Playback = {
   /** False until the guest's first tap anywhere; then sound stays on until they mute. */
   soundOn: boolean;
   toggleSound: () => void;
+  /** The phone refused to start a video with sound: show sound as off until the next tap on a sound button. */
+  soundBlocked: () => void;
   /** Only one video or embed plays at a time: the most recently activated. */
   activeId: string | null;
   activate: (id: string) => void;
@@ -42,12 +44,13 @@ export function PlaybackProvider({ children }: { children: ReactNode }) {
   }, [touched]);
 
   const toggleSound = useCallback(() => setSoundOn((on) => !on), []);
+  const soundBlocked = useCallback(() => setSoundOn(false), []);
   const activate = useCallback((id: string) => setActiveId(id), []);
   const release = useCallback((id: string) => setActiveId((current) => (current === id ? null : current)), []);
 
   const value = useMemo(
-    () => ({ soundOn, toggleSound, activeId, activate, release, paused, setPaused }),
-    [soundOn, toggleSound, activeId, activate, release, paused],
+    () => ({ soundOn, toggleSound, soundBlocked, activeId, activate, release, paused, setPaused }),
+    [soundOn, toggleSound, soundBlocked, activeId, activate, release, paused],
   );
   return <Context value={value}>{children}</Context>;
 }

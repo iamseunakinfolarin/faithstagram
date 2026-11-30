@@ -24,7 +24,9 @@ test.describe("viewer app at phone width", () => {
   test("Home: Reels show at 4:5 and a tap opens them full screen", async ({ page }) => {
     await page.goto("/");
     const video = page.locator("article .aspect-\\[4\\/5\\]").first();
-    await expect(video).toBeVisible();
+    // The feed is shuffled, so the first video may start below the fold.
+    await video.scrollIntoViewIfNeeded();
+    await expect(video).toBeInViewport({ ratio: 0.6 });
     const box = (await video.boundingBox())!;
     expect(box.width / box.height).toBeCloseTo(0.8, 1);
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);

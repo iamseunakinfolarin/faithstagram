@@ -378,6 +378,13 @@ function StoryViewer({
     } else setProgress(0);
   }, [storyIndex, channelIndex, channels]);
 
+  // Each Story starts playing, whatever happened on the last one.
+  const [shownStoryId, setShownStoryId] = useState(story?.id);
+  if (story?.id !== shownStoryId) {
+    setShownStoryId(story?.id);
+    if (held) setHeld(false);
+  }
+
   // Record the view when each Story shows.
   useEffect(() => {
     if (!story) return;
@@ -427,12 +434,28 @@ function StoryViewer({
   // Gestures: tap right/left, hold to pause, swipe sideways between channels, swipe down to close.
   const start = useRef<{ x: number; y: number; t: number } | null>(null);
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearHoldTimer = () => {
+    if (holdTimer.current) clearTimeout(holdTimer.current);
+    holdTimer.current = null;
+  };
   const onPointerDown = (e: React.PointerEvent) => {
     start.current = { x: e.clientX, y: e.clientY, t: Date.now() };
+    clearHoldTimer();
     holdTimer.current = setTimeout(() => setHeld(true), 220);
   };
+  // A finger that moves is a swipe, not a hold: never pause for it.
+  const onPointerMove = (e: React.PointerEvent) => {
+    const s = start.current;
+    if (s && holdTimer.current && Math.hypot(e.clientX - s.x, e.clientY - s.y) > 10) clearHoldTimer();
+  };
+  // The phone took the touch over (e.g. a system gesture): release everything.
+  const onPointerCancel = () => {
+    clearHoldTimer();
+    start.current = null;
+    setHeld(false);
+  };
   const onPointerUp = (e: React.PointerEvent) => {
-    if (holdTimer.current) clearTimeout(holdTimer.current);
+    clearHoldTimer();
     const s = start.current;
     start.current = null;
     const wasHeld = held;
@@ -451,6 +474,8 @@ function StoryViewer({
     else next();
   };
 
+  useEffect(() => () => clearHoldTimer(), []);
+
   if (!channel || !story) return null;
 
   return (
@@ -466,7 +491,8 @@ function StoryViewer({
           className="absolute inset-0 touch-none"
           onPointerDown={onPointerDown}
           onPointerUp={onPointerUp}
-          onPointerCancel={() => setHeld(false)}
+          onPointerMove={onPointerMove}
+          onPointerCancel={onPointerCancel}
           onContextMenu={(e) => e.preventDefault()}
         >
           {story.media.kind === "video" && story.media.playbackId ? (
