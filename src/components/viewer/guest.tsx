@@ -35,8 +35,11 @@ export function GuestProvider({ children }: { children: ReactNode }) {
     const widget = turnstile.current;
     if (!widget) throw new Error("The security check is still loading. Try again in a moment.");
     if (widget.isExpired()) widget.reset();
-    const token = await widget.getResponsePromise(30_000);
-    return token;
+    try {
+      return await widget.getResponsePromise(30_000);
+    } catch {
+      throw new Error("The security check did not finish. Check your connection and try again.");
+    }
   }, []);
 
   const ensureGuestSession = useCallback(async () => {
@@ -66,11 +69,14 @@ export function GuestProvider({ children }: { children: ReactNode }) {
     <Context value={value}>
       {children}
       {SITE_KEY ? (
-        <div aria-hidden="true" className="pointer-events-none fixed bottom-0 left-0 h-0 w-0 overflow-hidden">
+        // A Managed widget: it checks in the background and stays hidden for
+        // almost everyone ("interaction-only"). If Cloudflare does want a tap,
+        // the box appears here, above the bottom bar, where it can be tapped.
+        <div className="pointer-events-none fixed inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom))] z-50 flex justify-center [&>*]:pointer-events-auto">
           <Turnstile
             ref={turnstile}
             siteKey={SITE_KEY}
-            options={{ size: "invisible", appearance: "interaction-only", action: "guest", theme: "dark" }}
+            options={{ size: "normal", appearance: "interaction-only", action: "guest", theme: "dark" }}
           />
         </div>
       ) : null}
