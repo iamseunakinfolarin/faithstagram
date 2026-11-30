@@ -73,6 +73,29 @@ test.describe("viewer app at phone width", () => {
     await expect(pausedMark).toHaveCount(1);
   });
 
+  test("Reels: pausing keeps the next video paused, playing resumes them all", async ({ page }) => {
+    await page.goto("/reels");
+    const reels = page.locator("section[aria-label^='Reel from']");
+    await expect(reels.first()).toBeVisible();
+    await page.waitForTimeout(1500);
+    const tapCentre = async () => {
+      const vp = page.viewportSize()!;
+      await page.mouse.click(vp.width / 2, vp.height / 2 - 60);
+    };
+    const mark = (i: number) => reels.nth(i).locator("svg path[d^='M8 5.5']");
+    await tapCentre(); // pause the first
+    await expect(mark(0)).toHaveCount(1);
+    const scroller = page.locator(".snap-y");
+    await scroller.evaluate((el) => el.scrollBy(0, el.clientHeight));
+    await page.waitForTimeout(1200);
+    await expect(mark(1)).toHaveCount(1); // the next one arrives paused
+    await tapCentre(); // play it
+    await expect(mark(1)).toHaveCount(0);
+    await scroller.evaluate((el) => el.scrollBy(0, el.clientHeight));
+    await page.waitForTimeout(1200);
+    await expect(mark(2)).toHaveCount(0); // and the following one plays
+  });
+
   test("Channel page: name and a grid that includes Reels", async ({ page }) => {
     await page.goto("/c/benidahosa");
     await expect(page.getByText("Bishop Ben Idahosa").first()).toBeVisible();

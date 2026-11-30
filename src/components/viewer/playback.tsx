@@ -14,6 +14,13 @@ type Playback = {
   setBlockedActive: (blocked: boolean) => void;
   /** Runs `fn` inside the guest's next tap or key press (when phones allow sound). Returns a cancel function. */
   onNextGesture: (fn: () => void) => () => void;
+  /**
+   * Shared play setting: on by default, so videos play as they scroll into
+   * view. Pausing any video turns it off for every following video; playing
+   * one turns it back on.
+   */
+  autoplay: boolean;
+  setAutoplay: (on: boolean) => void;
   /** Only one video or embed plays at a time: the most recently activated. */
   activeId: string | null;
   activate: (id: string) => void;
@@ -33,6 +40,7 @@ export function PlaybackProvider({ children }: { children: ReactNode }) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [paused, setPaused] = useState(false);
   const [blockedActive, setBlockedActive] = useState(false);
+  const [autoplay, setAutoplay] = useState(true);
   const gestureQueue = useRef(new Set<() => void>());
 
   // Phones allow a video's sound to start only inside a tap or key press, so
@@ -87,13 +95,15 @@ export function PlaybackProvider({ children }: { children: ReactNode }) {
       blockedActive,
       setBlockedActive,
       onNextGesture,
+      autoplay,
+      setAutoplay,
       activeId,
       activate,
       release,
       paused,
       setPaused,
     }),
-    [soundOn, toggleSound, blockedActive, onNextGesture, activeId, activate, release, paused],
+    [soundOn, toggleSound, blockedActive, onNextGesture, autoplay, activeId, activate, release, paused],
   );
   return <Context value={value}>{children}</Context>;
 }

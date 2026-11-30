@@ -155,16 +155,15 @@ export function ImageCarousel({ media, priority }: { media: ViewerMedia[]; prior
 // ---------------------------------------------------------------------------
 
 /**
- * Tap to pause. Videos start by themselves as they scroll into view, except
- * one the guest paused: it stays paused, even after scrolling away and back,
- * until they tap it again.
+ * Tap to pause or play. The play setting is shared: pause one video and the
+ * following ones stay paused too; play one and the following ones play.
  */
 export function useTapToPause(playing: boolean) {
-  const [userPaused, setUserPaused] = useState(false);
+  const { autoplay, setAutoplay } = usePlayback();
   return {
-    playing: playing && !userPaused,
-    userPaused,
-    toggle: () => setUserPaused((p) => !p),
+    playing: playing && autoplay,
+    userPaused: !autoplay,
+    toggle: () => setAutoplay(!autoplay),
   };
 }
 
