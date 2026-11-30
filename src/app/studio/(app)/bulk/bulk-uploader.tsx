@@ -49,7 +49,7 @@ function putToMux(url: string, file: File, onProgress: (fraction: number) => voi
 
 function serverLabel(reel: ReelStatus | undefined): { text: string; tone: "wait" | "ok" | "bad" } | null {
   if (!reel) return null;
-  if (reel.status === "published") return { text: "Published", tone: "ok" };
+  if (reel.status === "published") return { text: "Live on Faithstagram", tone: "ok" };
   if (reel.status === "scheduled") return { text: "Scheduled", tone: "ok" };
   const m = reel.media;
   if (!m || m.status === "pending" || m.status === "processing") return { text: "Mux is processing", tone: "wait" };
@@ -64,6 +64,9 @@ export function BulkUploader({ channels }: { channels: Channel[] }) {
   const [reels, setReels] = useState<Record<string, ReelStatus>>({});
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [notice, setNotice] = useState<string | null>(null);
+  // Result of Publish / Delete selected, shown next to those buttons.
+  const [outcome, setOutcome] = useState<{ ok: string | null; failures: string[] } | null>(null);
+  const [progress, setProgress] = useState<{ verb: "Publishing" | "Deleting"; done: number; total: number } | null>(null);
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -192,37 +195,56 @@ export function BulkUploader({ channels }: { channels: Channel[] }) {
     setRows((list) => list.filter((r) => r.key !== row.key));
   }
 
+  const nameOf = (id: string) => rows.find((r) => r.postId === id)?.file.name ?? "A Reel";
+  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
   function publishSelected() {
+    const ids = [...selected];
+    setOutcome(null);
     startTransition(async () => {
       const failures: string[] = [];
-      for (const id of selected) {
+      let published = 0;
+      setProgress({ verb: "Publishing", done: 0, total: ids.length });
+      for (const [i, id] of ids.entries()) {
         const result = await setStatus(id, "publish");
-        if (!result.ok) {
-          const name = rows.find((r) => r.postId === id)?.file.name ?? "A Reel";
-          failures.push(`${name}: ${result.error}`);
-        }
+        if (result.ok) published++;
+        else failures.push(`${nameOf(id)}: ${result.error}`);
+        setProgress({ verb: "Publishing", done: i + 1, total: ids.length });
       }
+      setProgress(null);
       setSelected(new Set());
-      setNotice(failures.length ? `Some Reels were not published. ${failures.join(" ")}` : "Published.");
+      setOutcome({
+        ok: published ? `${plural(published, "Reel")} ${published === 1 ? "is" : "are"} now live on Faithstagram.` : null,
+        failures,
+      });
       const result = await reelStatuses(postIds);
       if (result.ok) setReels(Object.fromEntries(result.reels.map((r) => [r.postId, r])));
     });
   }
 
   function deleteSelected() {
-    if (!window.confirm(`Delete ${selected.size} draft Reel${selected.size === 1 ? "" : "s"}? This cannot be undone.`)) return;
+    const ids = [...selected];
+    if (!window.confirm(`Delete ${plural(ids.length, "draft Reel")}? This cannot be undone.`)) return;
+    setOutcome(null);
     startTransition(async () => {
       const failures: string[] = [];
-      for (const id of selected) {
+      let deleted = 0;
+      setProgress({ verb: "Deleting", done: 0, total: ids.length });
+      for (const [i, id] of ids.entries()) {
         const result = await deleteDraft(id);
-        if (result.ok) setRows((list) => list.filter((r) => r.postId !== id));
-        else failures.push(result.error);
+        if (result.ok) {
+          deleted++;
+          setRows((list) => list.filter((r) => r.postId !== id));
+        } else failures.push(`${nameOf(id)}: ${result.error}`);
+        setProgress({ verb: "Deleting", done: i + 1, total: ids.length });
       }
+      setProgress(null);
       setSelected(new Set());
-      setNotice(failures.length ? `Some drafts were not deleted. ${failures[0]}` : "Deleted.");
+      setOutcome({ ok: deleted ? `Deleted ${plural(deleted, "draft")}.` : null, failures });
     });
   }
 
+  const channel = channels.find((c) => c.id === channelId) ?? null;
   const waitingCount = rows.filter((r) => r.phase === "waiting").length;
   const ready = postIds.filter((id) => serverLabel(reels[id])?.text === "Ready to publish");
 
@@ -333,14 +355,37 @@ export function BulkUploader({ channels }: { channels: Channel[] }) {
                   disabled={!selected.size || pending}
                   onClick={publishSelected}
                 >
-                  Publish selected
+                  {progress?.verb === "Publishing"
+                    ? `Publishing ${progress.done + 1 > progress.total ? progress.total : progress.done + 1} of ${progress.total}…`
+                    : `Publish selected${selected.size ? ` (${selected.size})` : ""}`}
                 </button>
                 <button type="button" className={buttonDanger} disabled={!selected.size || pending} onClick={deleteSelected}>
-                  Delete selected
+                  {progress?.verb === "Deleting" ? `Deleting ${progress.done} of ${progress.total}…` : "Delete selected"}
                 </button>
               </div>
             ) : null}
           </div>
+
+          {outcome?.ok ? (
+            <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">
+              <span className="font-medium">✓ {outcome.ok}</span>
+              {channel && outcome.ok.includes("live") ? (
+                <a href={`/c/${channel.handle}`} target="_blank" rel="noreferrer" className="underline">
+                  See them on @{channel.handle}
+                </a>
+              ) : null}
+            </div>
+          ) : null}
+          {outcome?.failures.length ? (
+            <div role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+              <p className="font-medium">{plural(outcome.failures.length, "Reel")} could not be changed:</p>
+              <ul className="mt-1 list-disc pl-5">
+                {outcome.failures.map((f) => (
+                  <li key={f}>{f}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
 
           <ul className="divide-y divide-stone-200">
             {rows.map((row) => (
@@ -455,8 +500,16 @@ function ReelRow({
               <>
                 {" · "}
                 <Link href={`/studio/posts/${row.postId}`} target="_blank" className="underline">
-                  Open post
+                  Edit
                 </Link>
+                {reel?.status === "published" ? (
+                  <>
+                    {" · "}
+                    <a href={`/p/${row.postId}`} target="_blank" rel="noreferrer" className="underline">
+                      View
+                    </a>
+                  </>
+                ) : null}
               </>
             ) : null}
           </p>
