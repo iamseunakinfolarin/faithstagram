@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { limitRuns, pageOfSequence, publicCount, shuffle, storyDay, type Candidate } from "./order";
+import { freshnessShuffle, limitRuns, pageOfSequence, publicCount, shuffle, storyDay, type Candidate } from "./order";
 
 function post(id: string, channelId: string, hoursAgo: number, now: Date): Candidate {
   return { id, channelId, publishAt: new Date(now.getTime() - hoursAgo * 3600_000).toISOString() };
@@ -55,13 +55,28 @@ describe("pageOfSequence", () => {
       withFollowedFirst: true,
     });
     // p4 is B's only post from the last 7 days; p6 is older than a week.
-    expect(page).toEqual([{ type: "post", id: "p4" }, { type: "caught_up" }, { type: "post", id: "p1" }]);
+    expect(page.slice(0, 2)).toEqual([{ type: "post", id: "p4" }, { type: "caught_up" }]);
+    expect(page[2].type === "post" && page[2].id !== "p4").toBe(true);
   });
 
   it("shows no caught-up line when nothing is followed", () => {
     const page = pageOfSequence({ candidates, now: NOW, seed: 1, offset: 0, limit: 6, withFollowedFirst: true });
     expect(page.every((e) => e.type === "post")).toBe(true);
-    expect(page.map((e) => (e.type === "post" ? e.id : ""))).toEqual(["p1", "p2", "p4", "p3", "p6", "p5"]);
+    // Every post once in the first pass, in a shuffled order, runs capped at 2.
+    const ids = page.map((e) => (e.type === "post" ? e.id : ""));
+    expect([...ids].sort()).toEqual(["p1", "p2", "p3", "p4", "p5", "p6"]);
+    expect(maxRun(ids, byId)).toBeLessThanOrEqual(2);
+  });
+
+  it("varies the first pass from visit to visit", () => {
+    const orders = new Set(
+      [1, 2, 3, 4, 5, 6, 7, 8].map((seed) =>
+        pageOfSequence({ candidates, now: NOW, seed, offset: 0, limit: 6, withFollowedFirst: true })
+          .map((e) => (e.type === "post" ? e.id : ""))
+          .join(","),
+      ),
+    );
+    expect(orders.size).toBeGreaterThan(3);
   });
 
   it("never ends, and consecutive pages join without gaps or repeats", () => {
@@ -104,5 +119,36 @@ describe("publicCount", () => {
   it("hides counts below 10", () => {
     expect(publicCount(9)).toBeNull();
     expect(publicCount(10)).toBe(10);
+  });
+});
+
+describe("freshnessShuffle", () => {
+  const many = Array.from({ length: 30 }, (_, i) => post(`q${i}`, "A", i * 24, NOW)); // q0 newest, q29 a month old
+
+  it("is repeatable from its seed and differs between seeds", () => {
+    expect(freshnessShuffle(many, 11, NOW)).toEqual(freshnessShuffle(many, 11, NOW));
+    expect(freshnessShuffle(many, 11, NOW)).not.toEqual(freshnessShuffle(many, 12, NOW));
+  });
+
+  it("keeps every item exactly once", () => {
+    expect(freshnessShuffle(many, 5, NOW).map((c) => c.id).sort()).toEqual(many.map((c) => c.id).sort());
+  });
+
+  it("tends to put newer posts near the top", () => {
+    let newInTop5 = 0;
+    let oldInTop5 = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const top = freshnessShuffle(many, seed, NOW).slice(0, 5).map((c) => c.id);
+      if (top.includes("q0")) newInTop5++;
+      if (top.includes("q29")) oldInTop5++;
+    }
+    expect(newInTop5).toBeGreaterThan(80);
+    expect(oldInTop5).toBeLessThan(10);
+  });
+
+  it("mixes posts published together (a bulk upload)", () => {
+    const batch = Array.from({ length: 20 }, (_, i) => post(`b${i}`, "A", i / 60, NOW)); // a minute apart
+    const firstIds = new Set([1, 2, 3, 4, 5, 6].map((seed) => freshnessShuffle(batch, seed, NOW)[0].id));
+    expect(firstIds.size).toBeGreaterThan(3);
   });
 });

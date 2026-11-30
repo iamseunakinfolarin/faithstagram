@@ -2,9 +2,10 @@
  * Feed ordering, kept free of database access so it can be unit tested.
  *
  * Home:  followed channels' posts from the last 7 days (newest first), then a
- *        "caught up" marker if any were shown, then every other post newest
- *        first with no more than 2 in a row from one channel. After that the
- *        whole catalogue repeats in a shuffled order, forever.
+ *        "caught up" marker if any were shown, then every other post in a
+ *        freshness-weighted shuffle (different on each visit, newer posts more
+ *        likely near the top) with no more than 2 in a row from one channel.
+ *        After that the whole catalogue repeats in a plain shuffle, forever.
  * Reels: the same as Home's second part, also endless.
  */
 export type Candidate = { id: string; channelId: string; publishAt: string };
@@ -66,6 +67,33 @@ export function shuffle<T>(items: T[], seed: number): T[] {
   return out;
 }
 
+/** A post's weight halves for every this much age. */
+export const FRESHNESS_HALF_LIFE_MS = 3 * 24 * 60 * 60 * 1000;
+
+/**
+ * A shuffle where newer items tend to come first: each item draws a random
+ * "arrival time" scaled by its weight (1 for brand new, halving every half-life),
+ * and items are ordered by arrival. Repeatable from its seed.
+ */
+export function freshnessShuffle<T extends { id: string; publishAt: string }>(
+  items: T[],
+  seed: number,
+  now: Date,
+  halfLifeMs = FRESHNESS_HALF_LIFE_MS,
+): T[] {
+  const random = mulberry32(seed);
+  const keyed = [...items]
+    .sort((a, b) => a.id.localeCompare(b.id)) // a stable start, whatever order the database returned
+    .map((item) => {
+      const age = Math.max(0, now.getTime() - Date.parse(item.publishAt));
+      const weight = Math.max(Math.pow(0.5, age / halfLifeMs), 1e-6);
+      const u = Math.max(random(), 1e-12);
+      return { item, key: -Math.log(u) / weight };
+    });
+  keyed.sort((a, b) => a.key - b.key);
+  return keyed.map((k) => k.item);
+}
+
 const newestFirst = (a: Candidate, b: Candidate) =>
   b.publishAt.localeCompare(a.publishAt) || a.id.localeCompare(b.id);
 
@@ -113,7 +141,7 @@ export function pageOfSequence(options: {
 
   if (take(head)) return out;
   let previous: string[] = [];
-  const firstPass = limitRuns(rest, MAX_RUN);
+  const firstPass = limitRuns(freshnessShuffle(rest, seed, now), MAX_RUN);
   if (take(firstPass.map((c) => ({ type: "post", id: c.id })))) return out;
   previous = firstPass.slice(-MAX_RUN).map((c) => c.channelId);
 
