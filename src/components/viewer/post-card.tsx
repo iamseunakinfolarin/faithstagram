@@ -3,7 +3,7 @@
 /* eslint-disable @next/next/no-img-element -- channel photos from our avatars bucket */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { APP_NAME } from "@/lib/brand";
 import { publicEnv } from "@/lib/env";
 import type { ViewerChannel, ViewerPost } from "@/lib/viewer/data";
@@ -12,6 +12,7 @@ import { shareLink, useGuestActions, useOptimisticToggle } from "./actions";
 import { HeartIcon, SaveIcon, ShareIcon } from "./icons";
 import { ClipEmbed, DoubleTap, ImageCarousel, PausedMark, PostImage, ReelVideo, SoundButton, useTapToPause } from "./media";
 import { useOnScreen } from "./playback";
+import { useMarkSeen } from "./seen";
 
 export function postUrl(id: string): string {
   return `${publicEnv.siteUrl.replace(/\/$/, "")}/p/${id}`;
@@ -275,9 +276,11 @@ function PostMedia({
 export function PostCard({ post, priority, feed }: { post: ViewerPost; priority?: boolean; feed?: boolean }) {
   const actions = usePostActions(post);
   const likes = publicCount(actions.likes);
+  const article = useRef<HTMLElement>(null);
+  useMarkSeen(post.id, article);
 
   return (
-    <article className={`border-b border-line/60 pb-4 ${feed ? "snap-start" : ""}`}>
+    <article ref={article} className={`border-b border-line/60 pb-4 ${feed ? "snap-start" : ""}`}>
       <PostHeader post={post} />
       <PostMedia post={post} priority={priority} feed={feed} onDoubleTap={() => actions.toggleLike(true)} />
       <div className="space-y-2 px-3 pt-3">

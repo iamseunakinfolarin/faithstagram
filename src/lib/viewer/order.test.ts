@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { freshnessShuffle, limitRuns, pageOfSequence, publicCount, shuffle, storyDay, type Candidate } from "./order";
+import { freshnessShuffle, limitRuns, pageOfSequence, publicCount, seenRanks, shortId, shuffle, storyDay, type Candidate } from "./order";
 
 function post(id: string, channelId: string, hoursAgo: number, now: Date): Candidate {
   return { id, channelId, publishAt: new Date(now.getTime() - hoursAgo * 3600_000).toISOString() };
@@ -150,5 +150,53 @@ describe("freshnessShuffle", () => {
     const batch = Array.from({ length: 20 }, (_, i) => post(`b${i}`, "A", i / 60, NOW)); // a minute apart
     const firstIds = new Set([1, 2, 3, 4, 5, 6].map((seed) => freshnessShuffle(batch, seed, NOW)[0].id));
     expect(firstIds.size).toBeGreaterThan(3);
+  });
+});
+
+describe("seen posts (per device)", () => {
+  const library = Array.from({ length: 12 }, (_, i) =>
+    post(`${String(i).padStart(8, "0")}-0000-4000-8000-000000000000`, i % 2 ? "A" : "B", i * 6, NOW),
+  );
+  const ids = (entries: ReturnType<typeof pageOfSequence>) => entries.map((e) => (e.type === "post" ? e.id : "|"));
+
+  it("shows unseen posts first, then starts again with the ones seen longest ago", () => {
+    const seenIds = [library[3].id, library[0].id, library[7].id]; // oldest seen first
+    const page = pageOfSequence({
+      candidates: library,
+      now: NOW,
+      seed: 4,
+      offset: 0,
+      limit: 12,
+      withFollowedFirst: true,
+      seen: seenRanks(seenIds.map(shortId)),
+    });
+    const order = ids(page);
+    expect(new Set(order.slice(0, 9))).toEqual(new Set(library.filter((c) => !seenIds.includes(c.id)).map((c) => c.id)));
+    expect(order.slice(9)).toEqual(seenIds);
+  });
+
+  it("leaves seen posts from followed channels out of the top section", () => {
+    const followedRecent = library.filter((c) => c.channelId === "A" && Date.parse(c.publishAt) >= NOW.getTime() - 7 * 86400_000);
+    const page = pageOfSequence({
+      candidates: library,
+      followedChannelIds: new Set(["A"]),
+      now: NOW,
+      seed: 1,
+      offset: 0,
+      limit: 12,
+      withFollowedFirst: true,
+      seen: seenRanks(followedRecent.map((c) => shortId(c.id))),
+    });
+    // All of A's recent posts were seen, so nothing is pinned and no caught-up line appears.
+    expect(page.some((e) => e.type === "caught_up")).toBe(false);
+  });
+
+  it("keeps pages consistent for the same seen list and seed", () => {
+    const seen = seenRanks([shortId(library[2].id)]);
+    const all = pageOfSequence({ candidates: library, now: NOW, seed: 9, offset: 0, limit: 30, withFollowedFirst: true, seen });
+    const joined = [0, 10, 20].flatMap((offset) =>
+      pageOfSequence({ candidates: library, now: NOW, seed: 9, offset, limit: 10, withFollowedFirst: true, seen }),
+    );
+    expect(joined).toEqual(all);
   });
 });

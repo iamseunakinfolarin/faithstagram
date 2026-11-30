@@ -1,5 +1,4 @@
 import { APP_NAME } from "@/lib/brand";
-import { getFeedPage } from "@/lib/viewer/data";
 import { HomeFeed, HomeSnap } from "@/components/viewer/home-feed";
 import { AppMark } from "@/components/viewer/icons";
 import { InstallButton } from "@/components/viewer/install-prompt";
@@ -7,8 +6,7 @@ import { StoriesRow } from "@/components/viewer/stories";
 
 export const dynamic = "force-dynamic";
 
-export default async function HomePage() {
-  const page = await getFeedPage("home");
+export default function HomePage() {
   return (
     <>
       <HomeSnap />
@@ -23,7 +21,8 @@ export default async function HomePage() {
       <div className="snap-start">
         <StoriesRow />
       </div>
-      <HomeFeed initialItems={page.items} initialCursor={page.nextCursor} />
+      {/* The feed loads on the device, which knows what it has already seen. */}
+      <HomeFeed />
     </>
   );
 }

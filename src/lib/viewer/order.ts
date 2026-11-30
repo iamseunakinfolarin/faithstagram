@@ -1,17 +1,35 @@
 /**
  * Feed ordering, kept free of database access so it can be unit tested.
  *
- * Home:  followed channels' posts from the last 7 days (newest first), then a
- *        "caught up" marker if any were shown, then every other post in a
+ * Home:  followed channels' posts from the last 7 days that this device has
+ *        not shown yet (newest first), then a "caught up" marker if any were
+ *        shown, then every other post this device has not shown, in a
  *        freshness-weighted shuffle (different on each visit, newer posts more
- *        likely near the top) with no more than 2 in a row from one channel.
- *        After that the whole catalogue repeats in a plain shuffle, forever.
+ *        likely near the top), then the posts it has shown, seen longest ago
+ *        first ("start again from the beginning"). No more than 2 in a row from
+ *        one channel. After that the whole catalogue repeats in a plain
+ *        shuffle, forever.
  * Reels: the same as Home's second part, also endless.
  */
 export type Candidate = { id: string; channelId: string; publishAt: string };
 export type Entry = { type: "post"; id: string } | { type: "caught_up" };
 
 export const MAX_RUN = 2;
+
+/** The short form of a post ID that devices remember as "seen" (12 hex characters). */
+export function shortId(id: string): string {
+  return id.replace(/-/g, "").slice(0, 12).toLowerCase();
+}
+
+/**
+ * Turns a device's seen list (oldest first) into short ID -> rank, where a
+ * higher rank means seen more recently.
+ */
+export function seenRanks(seen: readonly string[] | undefined): Map<string, number> {
+  const ranks = new Map<string, number>();
+  (seen ?? []).forEach((id, i) => ranks.set(id, i));
+  return ranks;
+}
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** Keeps the given order but never lets one channel appear more than MAX_RUN times in a row. */
@@ -110,17 +128,23 @@ export function pageOfSequence(options: {
   offset: number;
   limit: number;
   withFollowedFirst: boolean;
+  /** What this device has already shown: short ID -> rank (higher = more recent). */
+  seen?: Map<string, number>;
 }): Entry[] {
   const { candidates, now, seed, offset, limit, withFollowedFirst } = options;
   if (!candidates.length || limit <= 0) return [];
   const followed = options.followedChannelIds ?? new Set<string>();
+  const seen = options.seen ?? new Map<string, number>();
+  const isSeen = (c: Candidate) => seen.has(shortId(c.id));
 
   const sorted = [...candidates].sort(newestFirst);
   const head: Entry[] = [];
   let rest = sorted;
   if (withFollowedFirst && followed.size) {
     const cutoff = now.getTime() - WEEK_MS;
-    const fresh = sorted.filter((c) => followed.has(c.channelId) && Date.parse(c.publishAt) >= cutoff);
+    const fresh = sorted.filter(
+      (c) => followed.has(c.channelId) && Date.parse(c.publishAt) >= cutoff && !isSeen(c),
+    );
     if (fresh.length) {
       const freshIds = new Set(fresh.map((c) => c.id));
       head.push(...fresh.map((c) => ({ type: "post" as const, id: c.id })), { type: "caught_up" });
@@ -141,7 +165,13 @@ export function pageOfSequence(options: {
 
   if (take(head)) return out;
   let previous: string[] = [];
-  const firstPass = limitRuns(freshnessShuffle(rest, seed, now), MAX_RUN);
+  // Unseen first; then, once everything is seen, start again from the
+  // beginning: the posts this device saw longest ago come back first.
+  const unseen = rest.filter((c) => !isSeen(c));
+  const seenAgain = rest
+    .filter(isSeen)
+    .sort((a, b) => seen.get(shortId(a.id))! - seen.get(shortId(b.id))! || a.id.localeCompare(b.id));
+  const firstPass = limitRuns([...freshnessShuffle(unseen, seed, now), ...seenAgain], MAX_RUN);
   if (take(firstPass.map((c) => ({ type: "post", id: c.id })))) return out;
   previous = firstPass.slice(-MAX_RUN).map((c) => c.channelId);
 

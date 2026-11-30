@@ -9,6 +9,7 @@ import { useInfiniteFeed } from "./home-feed";
 import { ClipEmbed, DoubleTap, PausedMark, ReelVideo, SoundButton, useTapToPause } from "./media";
 import { ActionBar, ChannelAvatar, FollowButton, usePostActions } from "./post-card";
 import { useOnScreen } from "./playback";
+import { useMarkSeen } from "./seen";
 
 /** Screen height minus the bottom bar and the phone's top and bottom safe areas. */
 const ITEM_HEIGHT = "calc(100dvh - 56px - env(safe-area-inset-top) - env(safe-area-inset-bottom))";
@@ -30,6 +31,7 @@ function ChannelLine({ post }: { post: ViewerPost }) {
 
 function ReelItem({ post, index }: { post: ViewerPost; index: number }) {
   const { ref, near, playing } = useOnScreen<HTMLElement>(`reel-${post.id}-${index}`);
+  useMarkSeen(post.id, ref);
   const actions = usePostActions(post);
   const pause = useTapToPause(playing);
   const media = post.media[0];
@@ -95,14 +97,16 @@ function ReelItem({ post, index }: { post: ViewerPost; index: number }) {
   );
 }
 
-export function ReelsFeed({ initialItems, initialCursor }: { initialItems: FeedItem[]; initialCursor: string | null }) {
-  const { items, sentinel } = useInfiniteFeed("reels", initialItems, initialCursor);
+/** Reels: the first page loads on the device (see useInfiniteFeed); `initialItems` holds a Reel opened from Home. */
+export function ReelsFeed({ initialItems }: { initialItems: FeedItem[] }) {
+  const { items, sentinel, done } = useInfiniteFeed("reels", initialItems);
   const posts = items.filter((i): i is ViewerPost => !("type" in i));
 
   if (!posts.length) {
     return (
       <div className="flex items-center justify-center px-6 text-center text-ink-3" style={{ height: ITEM_HEIGHT }}>
-        Reels will appear here soon.
+        {done ? "Reels will appear here soon." : <span className="h-10 w-10 animate-pulse rounded-full bg-night-3" aria-label="Loading Reels" />}
+        <div ref={sentinel} className="h-px" />
       </div>
     );
   }

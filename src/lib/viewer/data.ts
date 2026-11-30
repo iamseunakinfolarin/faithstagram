@@ -3,7 +3,7 @@ import { avatarUrl } from "@/lib/env";
 import { mediaUrl, muxThumbnailUrl } from "@/lib/media";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/database.types";
-import { pageOfSequence, type Candidate, type Entry } from "./order";
+import { pageOfSequence, seenRanks, type Candidate, type Entry } from "./order";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 type Format = Database["public"]["Enums"]["post_format"];
@@ -210,7 +210,15 @@ async function feedCandidates(supabase: Supabase, kind: FeedKind): Promise<Candi
     .map((r) => ({ id: r.id, channelId: r.channel_id, publishAt: r.publish_at! }));
 }
 
-export async function getFeedPage(kind: FeedKind, cursorValue?: string | null): Promise<FeedPage> {
+/**
+ * One page of the Home or Reels feed. `seen` is the device's list of posts it
+ * has already shown (short IDs, oldest first); those come after unseen posts.
+ */
+export async function getFeedPage(
+  kind: FeedKind,
+  cursorValue?: string | null,
+  seen?: readonly string[],
+): Promise<FeedPage> {
   const { supabase, userId } = await getViewer();
   const cursor = decodeCursor(cursorValue) ?? { s: Math.floor(Math.random() * 2 ** 31), o: 0 };
   const candidates = await feedCandidates(supabase, kind);
@@ -231,6 +239,7 @@ export async function getFeedPage(kind: FeedKind, cursorValue?: string | null): 
     offset: cursor.o,
     limit,
     withFollowedFirst: kind === "home",
+    seen: seenRanks(seen),
   });
   const posts = await loadPosts(
     supabase,

@@ -36,6 +36,32 @@ test.describe("viewer app at phone width", () => {
     }).toPass({ timeout: 20_000 });
   });
 
+  test("Home: posts seen on one visit do not come back at the top of the next", async ({ page }) => {
+    const firstPages: string[][] = [];
+    page.on("response", async (res) => {
+      if (res.url().endsWith("/api/feed") && res.request().method() === "POST") {
+        const json = (await res.json().catch(() => null)) as { items?: { id?: string }[] } | null;
+        firstPages.push((json?.items ?? []).flatMap((i) => (i.id ? [i.id] : [])));
+      }
+    });
+    await page.goto("/");
+    await expect(page.locator("article").first()).toBeVisible();
+    const visit1 = firstPages[0];
+    const tops = await page.$$eval("article", (as) => as.slice(0, 6).map((a) => a.getBoundingClientRect().top + scrollY));
+    for (const top of tops) {
+      await page.evaluate((y) => window.scrollTo(0, y - 60), top);
+      await page.waitForTimeout(1300);
+    }
+    await expect
+      .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("fs-seen-v1") || "[]").length))
+      .toBeGreaterThanOrEqual(visit1.length);
+    firstPages.length = 0;
+    await page.reload();
+    await expect(page.locator("article").first()).toBeVisible();
+    const visit2 = firstPages[0];
+    expect(visit2.filter((id) => visit1.includes(id))).toEqual([]);
+  });
+
   test("Reels: tap pauses and resumes, mute button toggles", async ({ page }) => {
     await page.goto("/reels");
     const reel = page.locator("section[aria-label^='Reel from']").first();
