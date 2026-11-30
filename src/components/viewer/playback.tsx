@@ -6,8 +6,14 @@ type Playback = {
   /** False until the guest's first tap anywhere; then sound stays on until they mute. */
   soundOn: boolean;
   toggleSound: () => void;
-  /** The phone refused to start a video with sound: show sound as off until the next tap on a sound button. */
-  soundBlocked: () => void;
+  /**
+   * The playing video was refused sound by the phone and runs muted for now.
+   * The sound setting itself stays on; the next tap anywhere brings sound back.
+   */
+  blockedActive: boolean;
+  setBlockedActive: (blocked: boolean) => void;
+  /** Runs `fn` inside the guest's next tap or key press (when phones allow sound). Returns a cancel function. */
+  onNextGesture: (fn: () => void) => () => void;
   /** Only one video or embed plays at a time: the most recently activated. */
   activeId: string | null;
   activate: (id: string) => void;
@@ -26,6 +32,33 @@ export function PlaybackProvider({ children }: { children: ReactNode }) {
   const [touched, setTouched] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [paused, setPaused] = useState(false);
+  const [blockedActive, setBlockedActive] = useState(false);
+  const gestureQueue = useRef(new Set<() => void>());
+
+  // Phones allow a video's sound to start only inside a tap or key press, so
+  // pending "turn sound back on" jobs run there, before the tap's own handler.
+  useEffect(() => {
+    const run = () => {
+      const jobs = [...gestureQueue.current];
+      gestureQueue.current.clear();
+      for (const job of jobs) job();
+    };
+    const opts = { capture: true } as const;
+    window.addEventListener("pointerup", run, opts);
+    window.addEventListener("touchend", run, opts);
+    window.addEventListener("keydown", run, opts);
+    return () => {
+      window.removeEventListener("pointerup", run, opts);
+      window.removeEventListener("touchend", run, opts);
+      window.removeEventListener("keydown", run, opts);
+    };
+  }, []);
+  const onNextGesture = useCallback((fn: () => void) => {
+    gestureQueue.current.add(fn);
+    return () => {
+      gestureQueue.current.delete(fn);
+    };
+  }, []);
 
   useEffect(() => {
     if (touched) return;
@@ -44,13 +77,23 @@ export function PlaybackProvider({ children }: { children: ReactNode }) {
   }, [touched]);
 
   const toggleSound = useCallback(() => setSoundOn((on) => !on), []);
-  const soundBlocked = useCallback(() => setSoundOn(false), []);
   const activate = useCallback((id: string) => setActiveId(id), []);
   const release = useCallback((id: string) => setActiveId((current) => (current === id ? null : current)), []);
 
   const value = useMemo(
-    () => ({ soundOn, toggleSound, soundBlocked, activeId, activate, release, paused, setPaused }),
-    [soundOn, toggleSound, soundBlocked, activeId, activate, release, paused],
+    () => ({
+      soundOn,
+      toggleSound,
+      blockedActive,
+      setBlockedActive,
+      onNextGesture,
+      activeId,
+      activate,
+      release,
+      paused,
+      setPaused,
+    }),
+    [soundOn, toggleSound, blockedActive, onNextGesture, activeId, activate, release, paused],
   );
   return <Context value={value}>{children}</Context>;
 }

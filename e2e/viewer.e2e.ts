@@ -29,8 +29,11 @@ test.describe("viewer app at phone width", () => {
     await expect(video).toBeInViewport({ ratio: 0.6 });
     const box = (await video.boundingBox())!;
     expect(box.width / box.height).toBeCloseTo(0.8, 1);
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-    await page.waitForURL(/\/reels\?start=[0-9a-f-]{36}/);
+    // Retry the tap in case it lands before the page has finished starting up.
+    await expect(async () => {
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      await page.waitForURL(/\/reels\?start=[0-9a-f-]{36}/, { timeout: 3000 });
+    }).toPass({ timeout: 20_000 });
   });
 
   test("Reels: tap pauses and resumes, mute button toggles", async ({ page }) => {
@@ -51,6 +54,23 @@ test.describe("viewer app at phone width", () => {
     await sound.click();
     await expect(sound).not.toHaveAttribute("aria-label", before!);
     expect(await noSideScroll(page)).toBe(true);
+  });
+
+  test("Reels: a paused video stays paused after scrolling away and back", async ({ page }) => {
+    await page.goto("/reels");
+    const reel = page.locator("section[aria-label^='Reel from']").first();
+    await expect(reel).toBeVisible();
+    await page.waitForTimeout(1500);
+    const box = (await reel.boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    const pausedMark = reel.locator("svg path[d^='M8 5.5']");
+    await expect(pausedMark).toHaveCount(1);
+    const scroller = page.locator(".snap-y");
+    await scroller.evaluate((el) => el.scrollBy(0, el.clientHeight));
+    await page.waitForTimeout(1200);
+    await scroller.evaluate((el) => el.scrollBy(0, -el.clientHeight));
+    await page.waitForTimeout(1200);
+    await expect(pausedMark).toHaveCount(1);
   });
 
   test("Channel page: name and a grid that includes Reels", async ({ page }) => {

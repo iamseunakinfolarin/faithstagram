@@ -155,12 +155,12 @@ export function ImageCarousel({ media, priority }: { media: ViewerMedia[]; prior
 // ---------------------------------------------------------------------------
 
 /**
- * Tap to pause. A pause lasts while the video stays on screen; scrolling
- * away and back starts it again, like other short-video apps.
+ * Tap to pause. Videos start by themselves as they scroll into view, except
+ * one the guest paused: it stays paused, even after scrolling away and back,
+ * until they tap it again.
  */
 export function useTapToPause(playing: boolean) {
   const [userPaused, setUserPaused] = useState(false);
-  if (!playing && userPaused) setUserPaused(false);
   return {
     playing: playing && !userPaused,
     userPaused,
@@ -181,7 +181,9 @@ export function PausedMark({ show }: { show: boolean }) {
 }
 
 export function SoundButton({ className }: { className?: string }) {
-  const { soundOn, toggleSound } = usePlayback();
+  const { soundOn, toggleSound, blockedActive } = usePlayback();
+  // A video the phone started muted shows as muted, though the setting is on.
+  const audible = soundOn && !blockedActive;
   return (
     <button
       type="button"
@@ -189,13 +191,16 @@ export function SoundButton({ className }: { className?: string }) {
       onPointerUp={(e) => e.stopPropagation()}
       onClick={(e) => {
         e.stopPropagation();
+        // If the phone had muted this video, this same tap has just turned its
+        // sound back on (see onNextGesture), so leave the setting as it is.
+        if (soundOn && blockedActive) return;
         toggleSound();
       }}
-      aria-label={soundOn ? "Mute" : "Turn sound on"}
-      aria-pressed={!soundOn}
+      aria-label={audible ? "Mute" : "Turn sound on"}
+      aria-pressed={!audible}
       className={`rounded-full bg-black/50 p-2 text-white ${className ?? ""}`}
     >
-      {soundOn ? <SoundOnIcon width={20} height={20} /> : <SoundOffIcon width={20} height={20} />}
+      {audible ? <SoundOnIcon width={20} height={20} /> : <SoundOffIcon width={20} height={20} />}
     </button>
   );
 }
@@ -222,7 +227,10 @@ export function ReelVideo({
 }) {
   const player = useRef<MuxPlayerRefAttributes | null>(null);
   const playingRef = useRef(playing);
-  const { soundOn, soundBlocked } = usePlayback();
+  const { soundOn, setBlockedActive, onNextGesture } = usePlayback();
+  // The phone refused this video's sound: it plays muted until the next tap.
+  const [blocked, setBlocked] = useState(false);
+  const cancelGesture = useRef<(() => void) | null>(null);
 
   /**
    * Phones only let a video start by itself with sound in some cases (iPhone
@@ -233,12 +241,28 @@ export function ReelVideo({
     (el: MuxPlayerRefAttributes | HTMLVideoElement) => {
       if (!el.muted) {
         el.muted = true;
-        soundBlocked();
+        setBlocked(true);
+        cancelGesture.current?.();
+        cancelGesture.current = onNextGesture(() => {
+          cancelGesture.current = null;
+          el.muted = false;
+          setBlocked(false);
+        });
       }
       el.play()?.catch(() => undefined);
     },
-    [soundBlocked],
+    [onNextGesture],
   );
+
+  // Let the sound button show this video as muted while it plays blocked.
+  useEffect(() => {
+    if (!playing) return;
+    setBlockedActive(blocked);
+    return () => setBlockedActive(false);
+  }, [playing, blocked, setBlockedActive]);
+
+  // A video that goes away no longer waits for a tap.
+  useEffect(() => () => cancelGesture.current?.(), []);
 
   const start = useCallback(
     (el: MuxPlayerRefAttributes | HTMLVideoElement) => {
@@ -280,7 +304,7 @@ export function ReelVideo({
       playbackId={playbackId}
       streamType="on-demand"
       metadata={{ video_title: title }}
-      muted={!soundOn}
+      muted={!soundOn || blocked}
       loop={loop}
       playsInline
       preload="metadata"
