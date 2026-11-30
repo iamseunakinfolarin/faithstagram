@@ -1,6 +1,6 @@
 /** Pure helpers for bulk Reel upload, kept separate so they can be unit tested. */
 
-export const BULK_MAX_FILES = 20;
+export const BULK_MAX_FILES = 100;
 export const BULK_CONCURRENCY = 3;
 /** 3 minutes. The database allows 1 extra second for rounding. */
 export const REEL_MAX_SECONDS = 180;
@@ -25,6 +25,11 @@ export function formatDuration(seconds: number): string {
 export function isVideoFile(file: { name: string; type: string }): boolean {
   if (file.type.startsWith("video/")) return true;
   return /\.(mp4|mov|m4v|webm|mkv|avi|3gp)$/i.test(file.name);
+}
+
+/** Files in a stable, natural order (2 before 10), like the folder shows them. */
+export function sortByName<T extends { name: string }>(files: T[]): T[] {
+  return [...files].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
 }
 
 /** Keeps the first `max` files and says how many were left out. */

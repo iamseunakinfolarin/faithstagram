@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDuration, isVideoFile, reelProblem, runLimited, takeFiles } from "./bulk";
+import { formatDuration, isVideoFile, reelProblem, runLimited, sortByName, takeFiles } from "./bulk";
 
 describe("reelProblem", () => {
   it("accepts a vertical video of 3 minutes or less", () => {
@@ -28,10 +28,14 @@ describe("helpers", () => {
     expect(isVideoFile({ name: "IMG_1.MOV", type: "" })).toBe(true);
     expect(isVideoFile({ name: "photo.jpg", type: "image/jpeg" })).toBe(false);
   });
-  it("keeps at most 20 files", () => {
-    const { kept, skipped } = takeFiles(Array.from({ length: 23 }, (_, i) => i));
-    expect(kept).toHaveLength(20);
+  it("keeps at most 100 files", () => {
+    const { kept, skipped } = takeFiles(Array.from({ length: 103 }, (_, i) => i));
+    expect(kept).toHaveLength(100);
     expect(skipped).toBe(3);
+  });
+  it("sorts files the way a folder shows them", () => {
+    const names = sortByName([{ name: "sermon 10.mp4" }, { name: "Sermon 2.mp4" }, { name: "sermon 1.mp4" }]).map((f) => f.name);
+    expect(names).toEqual(["sermon 1.mp4", "Sermon 2.mp4", "sermon 10.mp4"]);
   });
 });
 

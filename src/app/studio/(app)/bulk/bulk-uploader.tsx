@@ -13,6 +13,7 @@ import {
   isVideoFile,
   reelProblem,
   runLimited,
+  sortByName,
   takeFiles,
 } from "@/lib/studio/bulk";
 import { deleteDraft, setStatus } from "../posts/actions";
@@ -32,6 +33,30 @@ type Row = {
 };
 
 let counter = 0;
+
+/** Reads every file inside dropped folders (and their subfolders), plus any loose files. */
+async function filesFromDrop(items: DataTransferItemList): Promise<File[]> {
+  const entries = Array.from(items)
+    .map((item) => item.webkitGetAsEntry?.())
+    .filter((e): e is FileSystemEntry => !!e);
+  if (!entries.length) return [];
+  const files: File[] = [];
+  const walk = async (entry: FileSystemEntry): Promise<void> => {
+    if (entry.isFile) {
+      files.push(await new Promise<File>((resolve, reject) => (entry as FileSystemFileEntry).file(resolve, reject)));
+    } else if (entry.isDirectory) {
+      const reader = (entry as FileSystemDirectoryEntry).createReader();
+      // readEntries returns the folder in chunks; keep reading until it is empty.
+      for (;;) {
+        const batch = await new Promise<FileSystemEntry[]>((resolve, reject) => reader.readEntries(resolve, reject));
+        if (!batch.length) break;
+        for (const child of batch) await walk(child);
+      }
+    }
+  };
+  for (const entry of entries) await walk(entry);
+  return files;
+}
 
 /** Uploads one file straight to Mux with a single PUT, reporting progress. */
 function putToMux(url: string, file: File, onProgress: (fraction: number) => void): Promise<void> {
@@ -71,6 +96,7 @@ export function BulkUploader({ channels }: { channels: Channel[] }) {
   const [busy, setBusy] = useState(false);
   const [pending, startTransition] = useTransition();
   const input = useRef<HTMLInputElement>(null);
+  const folderInput = useRef<HTMLInputElement>(null);
 
   const patch = useCallback((key: string, change: Partial<Row>) => {
     setRows((list) => list.map((r) => (r.key === key ? { ...r, ...change } : r)));
@@ -111,8 +137,10 @@ export function BulkUploader({ channels }: { channels: Channel[] }) {
 
   async function addFiles(list: FileList | File[]) {
     setNotice(null);
-    const videos = Array.from(list).filter(isVideoFile);
-    const ignored = Array.from(list).length - videos.length;
+    // Hidden system files (e.g. .DS_Store) are ignored silently.
+    const all = Array.from(list).filter((f) => !f.name.startsWith("."));
+    const videos = sortByName(all.filter(isVideoFile));
+    const ignored = all.length - videos.length;
     const room = BULK_MAX_FILES - rows.length;
     const { kept, skipped } = takeFiles(videos, Math.max(0, room));
     const messages: string[] = [];
@@ -284,21 +312,47 @@ export function BulkUploader({ channels }: { channels: Channel[] }) {
           onDrop={(e) => {
             e.preventDefault();
             setDragging(false);
-            void addFiles(e.dataTransfer.files);
+            const loose = Array.from(e.dataTransfer.files);
+            // Folders arrive as entries; read their contents.
+            void filesFromDrop(e.dataTransfer.items)
+              .then((files) => addFiles(files.length ? files : loose))
+              .catch(() => addFiles(loose));
           }}
           className={`flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed px-6 py-10 text-center ${
             dragging ? "border-stone-900 bg-stone-50" : "border-stone-300"
           }`}
         >
-          <p className="text-sm text-stone-700">Drag videos here</p>
-          <button
-            type="button"
-            className={buttonSecondary}
-            onClick={() => input.current?.click()}
-            disabled={rows.length >= BULK_MAX_FILES}
-          >
-            Choose videos
-          </button>
+          <p className="text-sm text-stone-700">Drag videos or a folder here</p>
+          <div className="flex flex-wrap justify-center gap-2">
+            <button
+              type="button"
+              className={buttonSecondary}
+              onClick={() => input.current?.click()}
+              disabled={rows.length >= BULK_MAX_FILES}
+            >
+              Choose videos
+            </button>
+            <button
+              type="button"
+              className={buttonSecondary}
+              onClick={() => folderInput.current?.click()}
+              disabled={rows.length >= BULK_MAX_FILES}
+            >
+              Choose folder
+            </button>
+          </div>
+          <input
+            ref={folderInput}
+            type="file"
+            multiple
+            hidden
+            data-testid="bulk-folder-input"
+            {...{ webkitdirectory: "" }}
+            onChange={(e) => {
+              if (e.target.files) void addFiles(e.target.files);
+              e.target.value = "";
+            }}
+          />
           <input
             ref={input}
             type="file"
