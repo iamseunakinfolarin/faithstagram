@@ -6,7 +6,7 @@ import { APP_NAME } from "@/lib/brand";
 import type { FeedItem, ViewerPost } from "@/lib/viewer/data";
 import { publicCount } from "@/lib/viewer/order";
 import { useInfiniteFeed } from "./home-feed";
-import { ClipEmbed, DoubleTap, PausedMark, ReelVideo, SoundButton, useTapToPause } from "./media";
+import { ClipEmbed, DoubleTap, PausedMark, ReelVideo, SoundButton, isLandscape, useTapToPause } from "./media";
 import { ActionBar, ChannelAvatar, FollowButton, usePostActions } from "./post-card";
 import { useOnScreen } from "./playback";
 import { useMarkSeen } from "./seen";
@@ -71,9 +71,14 @@ function ReelItem({ post, index }: { post: ViewerPost; index: number }) {
     >
       <DoubleTap onDoubleTap={() => actions.toggleLike(true)} onSingleTap={pause.toggle} className="absolute inset-0">
         {near ? (
-          <ReelVideo playbackId={media.playbackId} playing={pause.playing} title={post.caption ?? post.channel.name} />
+          <ReelVideo
+            playbackId={media.playbackId}
+            playing={pause.playing}
+            title={post.caption ?? post.channel.name}
+            fit={isLandscape(media) ? "contain" : "cover"}
+          />
         ) : media.thumbUrl ? (
-          <img src={media.thumbUrl} alt="" className="h-full w-full object-cover" />
+          <img src={media.thumbUrl} alt="" className={`h-full w-full ${isLandscape(media) ? "object-contain" : "object-cover"}`} />
         ) : null}
         <PausedMark show={pause.userPaused} />
       </DoubleTap>

@@ -207,6 +207,11 @@ export function SoundButton({ className }: { className?: string }) {
 // ---------------------------------------------------------------------------
 // Reels (our own videos)
 // ---------------------------------------------------------------------------
+/** Wider than tall: shown whole on black instead of cropped to fill. */
+export function isLandscape(media: { width?: number | null; height?: number | null } | undefined): boolean {
+  return Boolean(media?.width && media?.height && media.width > media.height);
+}
+
 export function ReelVideo({
   playbackId,
   playing,

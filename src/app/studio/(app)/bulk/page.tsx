@@ -22,7 +22,7 @@ export default async function BulkUploadPage() {
       </Link>
       <h1 className="mb-2 mt-2 text-2xl font-semibold text-stone-900">Bulk upload Reels</h1>
       <p className="mb-6 text-sm text-stone-500">
-        Drop up to 100 vertical videos, or a whole folder, each 3 minutes or shorter. Each one becomes a draft Reel with automatic
+        Drop up to 100 videos, or a whole folder, each 5 minutes or shorter (vertical works best; videos over 3 minutes are not used in Stories). Each one becomes a draft Reel with automatic
         English captions. Add a caption, then publish from here or from the Queue.
       </p>
       <BulkUploader channels={channels ?? []} />

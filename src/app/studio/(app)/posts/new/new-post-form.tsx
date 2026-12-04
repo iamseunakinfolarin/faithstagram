@@ -10,7 +10,7 @@ const FORMATS = [
   { value: "photo", label: "Photo", hint: "One image, 4:5 or 1:1.", kind: "original" },
   { value: "carousel", label: "Carousel", hint: "2 to 10 images in one ratio.", kind: "original" },
   { value: "card", label: "Designed card", hint: "Verse, prayer, declaration and more.", kind: "original" },
-  { value: "video", label: "Reel", hint: "Vertical video, up to 3 minutes, with captions.", kind: "original" },
+  { value: "video", label: "Reel", hint: "Video up to 5 minutes, with captions. Vertical works best.", kind: "original" },
   { value: "clip", label: "Curated clip", hint: "A YouTube, TikTok or Instagram video.", kind: "curated" },
 ] as const;
 

@@ -10,7 +10,7 @@ import type { ViewerPost } from "@/lib/viewer/data";
 import { publicCount, storyDay } from "@/lib/viewer/order";
 import { useGuest } from "./guest";
 import { CloseIcon, HeartIcon, ShareIcon } from "./icons";
-import { ReelVideo, SoundButton } from "./media";
+import { ReelVideo, SoundButton, isLandscape } from "./media";
 import { useGuestActions } from "./actions";
 import { ChannelAvatar, usePostActions } from "./post-card";
 import { usePlayback } from "./playback";
@@ -27,6 +27,8 @@ export type Story = {
     thumbUrl: string | null;
     playbackId: string | null;
     alt: string;
+    width: number | null;
+    height: number | null;
   };
   post: ViewerPost;
 };
@@ -72,6 +74,8 @@ type StoryRow = {
     thumb_path: string | null;
     provider_playback_id: string | null;
     alt_text: string | null;
+    width: number | null;
+    height: number | null;
   } | null;
 };
 
@@ -86,7 +90,7 @@ async function loadStories(day: string) {
       "id, channel_id, position, view_count, " +
         "channels!stories_channel_id_fkey ( id, handle, name, kind, avatar_path ), " +
         "posts!stories_post_fkey ( id, format, caption, like_count, share_count, publish_at, show_in_feed ), " +
-        "post_media!stories_media_fkey ( kind, storage_path, thumb_path, provider_playback_id, alt_text )",
+        "post_media!stories_media_fkey ( kind, storage_path, thumb_path, provider_playback_id, alt_text, width, height )",
     )
     .eq("story_date", day)
     .is("removed_at", null)
@@ -137,6 +141,8 @@ async function loadStories(day: string) {
               ? muxThumbnailUrl(m.provider_playback_id, 360)
               : null,
         playbackId: m.provider_playback_id,
+        width: m.width,
+        height: m.height,
         alt: m.alt_text ?? "",
       },
       post: {
@@ -501,6 +507,7 @@ function StoryViewer({
               playbackId={story.media.playbackId}
               playing={!held}
               loop={false}
+              fit={isLandscape(story.media) ? "contain" : "cover"}
               title={story.post.caption ?? channel.name}
               onEnded={next}
               onProgress={setProgress}

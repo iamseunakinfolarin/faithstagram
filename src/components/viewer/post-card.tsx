@@ -10,7 +10,7 @@ import type { ViewerChannel, ViewerPost } from "@/lib/viewer/data";
 import { publicCount, timeAgo } from "@/lib/viewer/order";
 import { shareLink, useGuestActions, useOptimisticToggle } from "./actions";
 import { HeartIcon, SaveIcon, ShareIcon } from "./icons";
-import { ClipEmbed, DoubleTap, ImageCarousel, PausedMark, PostImage, ReelVideo, SoundButton, useTapToPause } from "./media";
+import { ClipEmbed, DoubleTap, ImageCarousel, PausedMark, PostImage, ReelVideo, SoundButton, isLandscape, useTapToPause } from "./media";
 import { useOnScreen } from "./playback";
 import { useMarkSeen } from "./seen";
 
@@ -242,12 +242,23 @@ function PostMedia({
         <DoubleTap
           onDoubleTap={onDoubleTap}
           onSingleTap={feed ? () => router.push(`/reels?start=${post.id}`) : pause.toggle}
-          className={feed ? "aspect-[4/5] w-full bg-black" : "aspect-[9/16] max-h-[80vh] w-full bg-black"}
+          className={
+            isLandscape(first)
+              ? "aspect-video w-full bg-black"
+              : feed
+                ? "aspect-[4/5] w-full bg-black"
+                : "aspect-[9/16] max-h-[80vh] w-full bg-black"
+          }
         >
           {near ? (
-            <ReelVideo playbackId={first.playbackId} playing={pause.playing} title={post.caption ?? post.channel.name} />
+            <ReelVideo
+              playbackId={first.playbackId}
+              playing={pause.playing}
+              title={post.caption ?? post.channel.name}
+              fit={isLandscape(first) ? "contain" : "cover"}
+            />
           ) : first.thumbUrl ? (
-            <img src={first.thumbUrl} alt="" className="h-full w-full object-cover" />
+            <img src={first.thumbUrl} alt="" className={`h-full w-full ${isLandscape(first) ? "object-contain" : "object-cover"}`} />
           ) : null}
           <PausedMark show={pause.userPaused} />
         </DoubleTap>

@@ -2,14 +2,13 @@
 
 export const BULK_MAX_FILES = 100;
 export const BULK_CONCURRENCY = 3;
-/** 3 minutes. The database allows 1 extra second for rounding. */
-export const REEL_MAX_SECONDS = 180;
+/** 5 minutes. The database allows 1 extra second for rounding. Any orientation. */
+export const REEL_MAX_SECONDS = 300;
 
 export type VideoMeta = { width: number; height: number; duration: number };
 
 /** Why a video cannot be a Reel, or null when it can. */
 export function reelProblem(meta: VideoMeta): string | null {
-  if (!(meta.height > meta.width)) return "Not vertical. Reels must be taller than wide.";
   if (!Number.isFinite(meta.duration) || meta.duration <= 0) return "Could not read the length of this video.";
   if (meta.duration > REEL_MAX_SECONDS + 0.5) {
     return `${formatDuration(meta.duration)} long. The limit is ${formatDuration(REEL_MAX_SECONDS)}.`;

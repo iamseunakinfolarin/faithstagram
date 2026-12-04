@@ -23,9 +23,9 @@ type Media = {
   stalled?: boolean;
 };
 
-/** 3 minutes. The database allows 1 extra second for rounding. */
-const MAX_SECONDS = 180;
-const MAX_LABEL = "3 minutes";
+/** 5 minutes. The database allows 1 extra second for rounding. */
+const MAX_SECONDS = 300;
+const MAX_LABEL = "5 minutes";
 
 export function ReelEditor({
   postId,
@@ -66,9 +66,6 @@ export function ReelEditor({
     setError(null);
     if (!file) reject("Choose a video.");
     const meta = await readVideoMetadata(file).catch(() => reject("That file could not be read as a video."));
-    if (!(meta.height > meta.width)) {
-      reject("Reels must be vertical video (taller than wide). Choose another file.");
-    }
     if (meta.duration > MAX_SECONDS + 0.5) {
       reject(
         `This video is ${Math.round(meta.duration)} seconds long. Reels can be at most ${MAX_LABEL} (${MAX_SECONDS} seconds), so trim it and choose it again.`,
@@ -100,7 +97,7 @@ export function ReelEditor({
               The last upload did not finish, so there is no video yet. Choose the video again.
             </p>
           ) : null}
-          <p className="text-sm text-stone-600">Vertical video, {MAX_LABEL} or shorter.</p>
+          <p className="text-sm text-stone-600">Any video {MAX_LABEL} or shorter. Vertical fills the screen best; videos over 3 minutes are not used in Stories.</p>
           <MuxUploader
             key={uploaderKey}
             endpoint={endpoint}

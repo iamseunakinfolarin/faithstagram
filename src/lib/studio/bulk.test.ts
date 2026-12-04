@@ -2,16 +2,17 @@ import { describe, expect, it } from "vitest";
 import { formatDuration, isVideoFile, reelProblem, runLimited, sortByName, takeFiles } from "./bulk";
 
 describe("reelProblem", () => {
-  it("accepts a vertical video of 3 minutes or less", () => {
-    expect(reelProblem({ width: 720, height: 1280, duration: 180 })).toBeNull();
-    expect(reelProblem({ width: 720, height: 1280, duration: 180.4 })).toBeNull();
+  it("accepts a video of 5 minutes or less", () => {
+    expect(reelProblem({ width: 720, height: 1280, duration: 300 })).toBeNull();
+    expect(reelProblem({ width: 720, height: 1280, duration: 300.4 })).toBeNull();
+    expect(reelProblem({ width: 720, height: 1280, duration: 240 })).toBeNull();
   });
-  it("rejects landscape and square video", () => {
-    expect(reelProblem({ width: 1920, height: 1080, duration: 30 })).toMatch(/vertical/);
-    expect(reelProblem({ width: 1080, height: 1080, duration: 30 })).toMatch(/vertical/);
+  it("accepts landscape and square video", () => {
+    expect(reelProblem({ width: 1920, height: 1080, duration: 30 })).toBeNull();
+    expect(reelProblem({ width: 1080, height: 1080, duration: 30 })).toBeNull();
   });
-  it("rejects video over 3 minutes with its length", () => {
-    expect(reelProblem({ width: 720, height: 1280, duration: 252 })).toBe("4:12 long. The limit is 3:00.");
+  it("rejects video over 5 minutes with its length", () => {
+    expect(reelProblem({ width: 720, height: 1280, duration: 312 })).toBe("5:12 long. The limit is 5:00.");
   });
   it("rejects an unreadable length", () => {
     expect(reelProblem({ width: 720, height: 1280, duration: Number.NaN })).toMatch(/length/);

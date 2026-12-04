@@ -366,7 +366,7 @@ export function BulkUploader({ channels }: { channels: Channel[] }) {
             }}
           />
           <p className="text-xs text-stone-500">
-            {rows.length} of {BULK_MAX_FILES} · vertical · 3:00 or shorter
+            {rows.length} of {BULK_MAX_FILES} · 5:00 or shorter
           </p>
         </div>
 
