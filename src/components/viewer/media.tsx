@@ -180,9 +180,11 @@ export function PausedMark({ show }: { show: boolean }) {
 }
 
 export function SoundButton({ className }: { className?: string }) {
-  const { soundOn, toggleSound, blockedActive } = usePlayback();
+  const { soundOn, toggleSound, blockedActive, touched } = usePlayback();
   // A video the phone started muted shows as muted, though the setting is on.
   const audible = soundOn && !blockedActive;
+  // Before the first tap, or while the phone holds sound back, say so plainly.
+  const askForTap = !touched || (soundOn && blockedActive);
   return (
     <button
       type="button"
@@ -195,11 +197,12 @@ export function SoundButton({ className }: { className?: string }) {
         if (soundOn && blockedActive) return;
         toggleSound();
       }}
-      aria-label={audible ? "Mute" : "Turn sound on"}
+      aria-label={askForTap ? "Tap for sound" : audible ? "Mute" : "Turn sound on"}
       aria-pressed={!audible}
-      className={`rounded-full bg-black/50 p-2 text-white ${className ?? ""}`}
+      className={`flex items-center gap-1.5 rounded-full bg-black/60 text-white ${askForTap ? "py-1.5 pl-2.5 pr-3" : "p-2"} ${className ?? ""}`}
     >
       {audible ? <SoundOnIcon width={20} height={20} /> : <SoundOffIcon width={20} height={20} />}
+      {askForTap ? <span className="text-xs font-semibold">Tap for sound</span> : null}
     </button>
   );
 }
@@ -231,9 +234,15 @@ export function ReelVideo({
 }) {
   const player = useRef<MuxPlayerRefAttributes | null>(null);
   const playingRef = useRef(playing);
-  const { soundOn, setBlockedActive, onNextGesture } = usePlayback();
+  const { soundOn, setBlockedActive, onNextGesture, registerUnlock } = usePlayback();
   // The phone refused this video's sound: it plays muted until the next tap.
   const [blocked, setBlocked] = useState(false);
+  // A reused player moving to another video tries sound again.
+  const [blockedFor, setBlockedFor] = useState(playbackId);
+  if (blockedFor !== playbackId) {
+    setBlockedFor(playbackId);
+    if (blocked) setBlocked(false);
+  }
   const cancelGesture = useRef<(() => void) | null>(null);
 
   /**
@@ -267,6 +276,10 @@ export function ReelVideo({
 
   // A video that goes away no longer waits for a tap.
   useEffect(() => () => cancelGesture.current?.(), []);
+
+  // Let the guest's taps unlock this player for sound (see PlaybackProvider).
+  const [playerEl, setPlayerEl] = useState<MuxPlayerRefAttributes | null>(null);
+  useEffect(() => (playerEl ? registerUnlock(playerEl) : undefined), [playerEl, registerUnlock]);
 
   const start = useCallback(
     (el: MuxPlayerRefAttributes | HTMLVideoElement) => {
@@ -304,6 +317,7 @@ export function ReelVideo({
     <MuxPlayer
       ref={(el) => {
         player.current = el as MuxPlayerRefAttributes | null;
+        if (el && el !== playerEl) setPlayerEl(el as MuxPlayerRefAttributes);
       }}
       playbackId={playbackId}
       streamType="on-demand"

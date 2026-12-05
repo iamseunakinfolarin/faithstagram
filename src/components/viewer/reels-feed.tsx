@@ -2,6 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element -- Mux thumbnails as placeholders */
 import Link from "next/link";
+import { useRef } from "react";
 import { APP_NAME } from "@/lib/brand";
 import type { FeedItem, ViewerPost } from "@/lib/viewer/data";
 import { publicCount } from "@/lib/viewer/order";
@@ -10,6 +11,7 @@ import { ClipEmbed, DoubleTap, PausedMark, ReelVideo, SoundButton, isLandscape, 
 import { ActionBar, ChannelAvatar, FollowButton, usePostActions } from "./post-card";
 import { useOnScreen } from "./playback";
 import { useMarkSeen } from "./seen";
+import { useVideoSlot, VideoPool } from "./video-pool";
 
 /** Screen height minus the bottom bar and the phone's top and bottom safe areas. */
 const ITEM_HEIGHT = "calc(100dvh - 56px - env(safe-area-inset-top) - env(safe-area-inset-bottom))";
@@ -35,6 +37,16 @@ function ReelItem({ post, index }: { post: ViewerPost; index: number }) {
   const actions = usePostActions(post);
   const pause = useTapToPause(playing);
   const media = post.media[0];
+  const videoArea = useRef<HTMLDivElement>(null);
+  const landscape = isLandscape(media);
+  const slot = useVideoSlot(
+    `reel-${post.id}-${index}`,
+    near && post.format !== "clip",
+    media?.playbackId
+      ? { playbackId: media.playbackId, playing: pause.playing, title: post.caption ?? post.channel.name, fit: landscape ? "contain" : "cover" }
+      : null,
+    videoArea,
+  );
 
   if (post.format === "clip" && post.clip) {
     const likes = publicCount(actions.likes);
@@ -65,21 +77,24 @@ function ReelItem({ post, index }: { post: ViewerPost; index: number }) {
   return (
     <section
       ref={ref}
-      className="relative snap-start snap-always overflow-hidden bg-black"
+      className={`relative snap-start snap-always overflow-hidden ${slot.pooled ? "" : "bg-black"}`}
       style={{ height: ITEM_HEIGHT }}
       aria-label={`Reel from ${post.channel.name}`}
     >
       <DoubleTap onDoubleTap={() => actions.toggleLike(true)} onSingleTap={pause.toggle} className="absolute inset-0">
-        {near ? (
-          <ReelVideo
-            playbackId={media.playbackId}
-            playing={pause.playing}
-            title={post.caption ?? post.channel.name}
-            fit={isLandscape(media) ? "contain" : "cover"}
-          />
-        ) : media.thumbUrl ? (
-          <img src={media.thumbUrl} alt="" className={`h-full w-full ${isLandscape(media) ? "object-contain" : "object-cover"}`} />
-        ) : null}
+        {/* With a shared player, the video plays in the layer behind this area. */}
+        <div ref={videoArea} className="h-full w-full">
+          {slot.hasPlayer ? null : !slot.pooled && near ? (
+            <ReelVideo
+              playbackId={media.playbackId}
+              playing={pause.playing}
+              title={post.caption ?? post.channel.name}
+              fit={landscape ? "contain" : "cover"}
+            />
+          ) : media.thumbUrl ? (
+            <img src={media.thumbUrl} alt="" className={`h-full w-full bg-black ${landscape ? "object-contain" : "object-cover"}`} />
+          ) : null}
+        </div>
         <PausedMark show={pause.userPaused} />
       </DoubleTap>
 
@@ -117,14 +132,16 @@ export function ReelsFeed({ initialItems }: { initialItems: FeedItem[] }) {
   }
 
   return (
-    <div className="no-scrollbar snap-y snap-mandatory overflow-y-auto" style={{ height: ITEM_HEIGHT }}>
-      {posts.map((post, i) => (
-        <div key={`${post.id}-${i}`}>
-          {/* Load the next page two Reels before the end, inside this scroller. */}
-          {i === Math.max(0, posts.length - 2) ? <div ref={sentinel} className="h-px" /> : null}
-          <ReelItem post={post} index={i} />
-        </div>
-      ))}
+    <div className="no-scrollbar snap-y snap-mandatory overflow-y-auto bg-black" style={{ height: ITEM_HEIGHT }}>
+      <VideoPool>
+        {posts.map((post, i) => (
+          <div key={`${post.id}-${i}`}>
+            {/* Load the next page two Reels before the end, inside this scroller. */}
+            {i === Math.max(0, posts.length - 2) ? <div ref={sentinel} className="h-px" /> : null}
+            <ReelItem post={post} index={i} />
+          </div>
+        ))}
+      </VideoPool>
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FeedItem, FeedKind, ViewerPost } from "@/lib/viewer/data";
 import { readSeen } from "./seen";
+import { VideoPool } from "./video-pool";
 import { PostCard } from "./post-card";
 
 function isPost(item: FeedItem): item is ViewerPost {
@@ -126,7 +127,7 @@ export function HomeFeed() {
   }
 
   return (
-    <div>
+    <VideoPool>
       {items.map((item, i) =>
         isPost(item) ? (
           <PostCard key={`${item.id}-${i}`} post={item} priority={i === 0} feed />
@@ -140,6 +141,6 @@ export function HomeFeed() {
       )}
       <div ref={sentinel} className="h-10" />
       {loading ? <p className="pb-6 text-center text-xs text-ink-3">Loading…</p> : null}
-    </div>
+    </VideoPool>
   );
 }

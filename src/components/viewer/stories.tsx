@@ -502,8 +502,9 @@ function StoryViewer({
           onContextMenu={(e) => e.preventDefault()}
         >
           {story.media.kind === "video" && story.media.playbackId ? (
+            // One player for every Story video (no key), so a player the
+            // guest's tap unlocked keeps its sound from Story to Story.
             <ReelVideo
-              key={story.id}
               playbackId={story.media.playbackId}
               playing={!held}
               loop={false}

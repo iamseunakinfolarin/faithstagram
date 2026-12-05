@@ -122,6 +122,30 @@ test.describe("viewer app at phone width", () => {
     await expect(mark(2)).toHaveCount(0); // and the following one plays
   });
 
+  test("Reels: a few shared players are reused while scrolling", async ({ page }) => {
+    await page.goto("/reels");
+    await expect(page.locator("section[aria-label^='Reel from']").first()).toBeVisible();
+    const scroller = page.locator(".snap-y");
+    let most = 0;
+    for (let i = 0; i < 6; i++) {
+      most = Math.max(most, await page.locator("mux-player").count());
+      await scroller.evaluate((el) => el.scrollBy(0, el.clientHeight));
+      await page.waitForTimeout(900);
+    }
+    expect(most).toBeGreaterThan(0);
+    expect(most).toBeLessThanOrEqual(3);
+  });
+
+  test("Reels: 'Tap for sound' shows until the first tap", async ({ page }) => {
+    await page.goto("/reels");
+    const reel = page.locator("section[aria-label^='Reel from']").first();
+    await expect(reel).toBeVisible();
+    const sound = reel.locator("button[data-sound-toggle]");
+    await expect(sound).toHaveAttribute("aria-label", "Tap for sound");
+    await sound.click(); // a tap on the sound button turns sound on
+    await expect(sound).toHaveAttribute("aria-label", "Mute");
+  });
+
   test("Channel page: name and a grid that includes Reels", async ({ page }) => {
     await page.goto("/c/benidahosa");
     await expect(page.getByText("Bishop Ben Idahosa").first()).toBeVisible();

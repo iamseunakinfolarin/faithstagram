@@ -13,6 +13,7 @@ import { HeartIcon, SaveIcon, ShareIcon } from "./icons";
 import { ClipEmbed, DoubleTap, ImageCarousel, PausedMark, PostImage, ReelVideo, SoundButton, isLandscape, useTapToPause } from "./media";
 import { useOnScreen } from "./playback";
 import { useMarkSeen } from "./seen";
+import { useVideoSlot } from "./video-pool";
 
 export function postUrl(id: string): string {
   return `${publicEnv.siteUrl.replace(/\/$/, "")}/p/${id}`;
@@ -229,6 +230,21 @@ function PostMedia({
   const { ref, near, playing } = useOnScreen<HTMLDivElement>(`feed-${post.id}`);
   const pause = useTapToPause(playing);
   const first = post.media[0];
+  const videoArea = useRef<HTMLDivElement>(null);
+  const isVideo = post.format === "video" && Boolean(first?.playbackId);
+  const slot = useVideoSlot(
+    `feed-${post.id}`,
+    near && isVideo,
+    isVideo && first?.playbackId
+      ? {
+          playbackId: first.playbackId,
+          playing: pause.playing,
+          title: post.caption ?? post.channel.name,
+          fit: isLandscape(first) ? "contain" : "cover",
+        }
+      : null,
+    videoArea,
+  );
 
   let body: React.ReactNode = null;
   if (post.format === "clip" && post.clip) {
@@ -242,24 +258,31 @@ function PostMedia({
         <DoubleTap
           onDoubleTap={onDoubleTap}
           onSingleTap={feed ? () => router.push(`/reels?start=${post.id}`) : pause.toggle}
-          className={
+          className={`${
             isLandscape(first)
-              ? "aspect-video w-full bg-black"
+              ? "aspect-video w-full"
               : feed
-                ? "aspect-[4/5] w-full bg-black"
-                : "aspect-[9/16] max-h-[80vh] w-full bg-black"
-          }
+                ? "aspect-[4/5] w-full"
+                : "aspect-[9/16] max-h-[80vh] w-full"
+          } ${slot.pooled ? "" : "bg-black"}`}
         >
-          {near ? (
-            <ReelVideo
-              playbackId={first.playbackId}
-              playing={pause.playing}
-              title={post.caption ?? post.channel.name}
-              fit={isLandscape(first) ? "contain" : "cover"}
-            />
-          ) : first.thumbUrl ? (
-            <img src={first.thumbUrl} alt="" className={`h-full w-full ${isLandscape(first) ? "object-contain" : "object-cover"}`} />
-          ) : null}
+          {/* In the Home feed the video plays in a shared player behind this area. */}
+          <div ref={videoArea} className="h-full w-full">
+            {slot.hasPlayer ? null : !slot.pooled && near ? (
+              <ReelVideo
+                playbackId={first.playbackId}
+                playing={pause.playing}
+                title={post.caption ?? post.channel.name}
+                fit={isLandscape(first) ? "contain" : "cover"}
+              />
+            ) : first.thumbUrl ? (
+              <img
+                src={first.thumbUrl}
+                alt=""
+                className={`h-full w-full bg-black ${isLandscape(first) ? "object-contain" : "object-cover"}`}
+              />
+            ) : null}
+          </div>
           <PausedMark show={pause.userPaused} />
         </DoubleTap>
         <SoundButton className="absolute bottom-3 right-3" />
