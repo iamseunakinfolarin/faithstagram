@@ -7,6 +7,7 @@ import { APP_NAME } from "@/lib/brand";
 import type { FeedItem, ViewerPost } from "@/lib/viewer/data";
 import { publicCount } from "@/lib/viewer/order";
 import { useInfiniteFeed } from "./home-feed";
+import { OfficialBadge } from "./icons";
 import { ClipEmbed, DoubleTap, PausedMark, ReelVideo, SoundButton, isLandscape, useTapToPause } from "./media";
 import { ActionBar, ChannelAvatar, FollowButton, usePostActions } from "./post-card";
 import { useOnScreen } from "./playback";
@@ -22,6 +23,7 @@ function ChannelLine({ post }: { post: ViewerPost }) {
       <Link href={`/c/${post.channel.handle}`} className="flex min-w-0 items-center gap-2">
         <ChannelAvatar channel={post.channel} size={32} />
         <span className="truncate text-sm font-semibold text-ink">{post.channel.name}</span>
+        {post.channel.kind === "original" ? <OfficialBadge className="shrink-0" /> : null}
         {post.channel.kind === "curated" ? (
           <span className="rounded border border-line px-1.5 text-[10px] uppercase tracking-wide text-ink-3">Curated</span>
         ) : null}

@@ -4,6 +4,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { MuxPlayerCSSProperties, MuxPlayerRefAttributes } from "@mux/mux-player-react";
+import { muxThumbnailUrl } from "@/lib/media";
 import type { ViewerMedia, ViewerPost } from "@/lib/viewer/data";
 import { HeartIcon, PlayIcon, SoundOffIcon, SoundOnIcon } from "./icons";
 import { usePlayback } from "./playback";
@@ -277,6 +278,37 @@ export function ReelVideo({
   // A video that goes away no longer waits for a tap.
   useEffect(() => () => cancelGesture.current?.(), []);
 
+  // A video that cannot load (weak connection, a hiccup at Mux) never shows
+  // the player's raw error: it shows the thumbnail and a short note, tries
+  // again twice by itself, and again whenever it becomes the video to play.
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [autoRetries, setAutoRetries] = useState(0);
+  const [failedFor, setFailedFor] = useState(playbackId);
+  if (failedFor !== playbackId) {
+    setFailedFor(playbackId);
+    setFailed(false);
+    setAutoRetries(0);
+  }
+  useEffect(() => {
+    if (!failed || autoRetries >= 2) return;
+    const timer = setTimeout(() => {
+      setAutoRetries((r) => r + 1);
+      setFailed(false);
+      setAttempt((a) => a + 1);
+    }, 4000);
+    return () => clearTimeout(timer);
+  }, [failed, autoRetries]);
+  const [wasPlaying, setWasPlaying] = useState(playing);
+  if (wasPlaying !== playing) {
+    setWasPlaying(playing);
+    if (playing && failed) {
+      setAutoRetries(0);
+      setFailed(false);
+      setAttempt((a) => a + 1);
+    }
+  }
+
   // Let the guest's taps unlock this player for sound (see PlaybackProvider).
   const [playerEl, setPlayerEl] = useState<MuxPlayerRefAttributes | null>(null);
   useEffect(() => (playerEl ? registerUnlock(playerEl) : undefined), [playerEl, registerUnlock]);
@@ -314,7 +346,10 @@ export function ReelVideo({
   }, [playing, start, playMuted]);
 
   return (
+    <div className="relative h-full w-full">
     <MuxPlayer
+      key={attempt}
+      onError={() => setFailed(true)}
       ref={(el) => {
         player.current = el as MuxPlayerRefAttributes | null;
         if (el && el !== playerEl) setPlayerEl(el as MuxPlayerRefAttributes);
@@ -354,6 +389,17 @@ export function ReelVideo({
         } as MuxPlayerCSSProperties
       }
     />
+      {failed ? (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black text-center">
+          <img
+            src={muxThumbnailUrl(playbackId, 640)}
+            alt=""
+            className={`absolute inset-0 h-full w-full opacity-40 ${fit === "contain" ? "object-contain" : "object-cover"}`}
+          />
+          <p className="relative rounded-full bg-black/70 px-4 py-2 text-sm text-white">Couldn&apos;t load this video</p>
+        </div>
+      ) : null}
+    </div>
   );
 }
 

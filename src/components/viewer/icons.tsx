@@ -134,6 +134,19 @@ export function InstallIcon(p: IconProps) {
   );
 }
 
+/** Official (Original) channel badge: a gold seal with a check. */
+export function OfficialBadge({ size = 14, ...p }: SVGProps<SVGSVGElement> & { size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} role="img" aria-label="Official channel" {...p}>
+      <path
+        d="M12 1.5l2.6 1.9 3.2-.2 1 3.1 2.6 1.9-1 3.1 1 3.1-2.6 1.9-1 3.1-3.2-.2L12 22.5l-2.6-1.9-3.2.2-1-3.1-2.6-1.9 1-3.1-1-3.1 2.6-1.9 1-3.1 3.2.2z"
+        fill="#E8B04B"
+      />
+      <path d="M7.8 12.3l2.8 2.8 5.6-5.6" fill="none" stroke="#0E0C0A" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export function GridIcon(p: IconProps) {
   return (
     <Svg {...p}>

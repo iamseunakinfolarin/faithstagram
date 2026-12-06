@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import type { ChannelProfile } from "@/lib/viewer/data";
 import { publicCount } from "@/lib/viewer/order";
-import { GridIcon, ReelIcon } from "./icons";
+import { GridIcon, ReelIcon, OfficialBadge } from "./icons";
 import { ChannelAvatar, FollowButton } from "./post-card";
 import { useStories } from "./stories";
 
@@ -36,9 +36,14 @@ export function ChannelProfileView({ channel }: { channel: ChannelProfile }) {
             <ChannelAvatar channel={channel} size={88} />
           )}
           <div className="min-w-0 flex-1 space-y-2">
-            <h2 className="font-display text-2xl leading-tight text-ink">{channel.name}</h2>
+            <h2 className="font-display text-2xl leading-tight text-ink">
+              {channel.name}
+              {channel.kind === "original" ? (
+                <OfficialBadge size={20} className="ml-2 inline-block align-[-0.15em]" />
+              ) : null}
+            </h2>
             <p className="text-sm text-ink-2">
-              {posts.length + reels.length} posts
+              {channel.posts.length} posts
               {followerCount !== null ? ` · ${followerCount.toLocaleString()} followers` : ""}
             </p>
           </div>

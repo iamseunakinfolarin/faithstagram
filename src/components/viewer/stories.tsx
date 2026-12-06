@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { ViewerPost } from "@/lib/viewer/data";
 import { publicCount, storyDay } from "@/lib/viewer/order";
 import { useGuest } from "./guest";
-import { CloseIcon, HeartIcon, ShareIcon } from "./icons";
+import { CloseIcon, HeartIcon, ShareIcon, OfficialBadge } from "./icons";
 import { ReelVideo, SoundButton, isLandscape } from "./media";
 import { useGuestActions } from "./actions";
 import { ChannelAvatar, usePostActions } from "./post-card";
@@ -279,26 +279,29 @@ export function StoriesRow() {
   const { channels, loaded, open, ringFor } = useStories();
   if (!loaded) {
     return (
-      <div className="flex gap-4 overflow-hidden px-3 py-3" aria-hidden="true">
+      <div className="flex gap-3 overflow-hidden px-3 py-3" aria-hidden="true">
         {[0, 1, 2, 3, 4].map((i) => (
-          <span key={i} className="h-16 w-16 shrink-0 rounded-full bg-night-2" />
+          <span key={i} className="flex w-[88px] shrink-0 flex-col items-center gap-1.5">
+            <span className="h-[84px] w-[84px] rounded-full bg-night-2" />
+            <span className="h-2.5 w-14 rounded bg-night-2" />
+          </span>
         ))}
       </div>
     );
   }
   if (!channels.length) return null;
   return (
-    <nav aria-label="Stories" className="no-scrollbar flex gap-4 overflow-x-auto px-3 py-3">
+    <nav aria-label="Stories" className="no-scrollbar flex gap-3 overflow-x-auto px-3 py-3">
       {channels.map((channel) => (
         <button
           key={channel.id}
           type="button"
           onClick={() => open(channel.id)}
-          className="flex w-[68px] shrink-0 flex-col items-center gap-1"
+          className="flex w-[88px] shrink-0 flex-col items-center gap-1.5"
           aria-label={`${channel.name} Stories${ringFor(channel.id) === "unseen" ? ", new" : ""}`}
         >
-          <ChannelAvatar channel={channel} size={64} ring={ringFor(channel.id)} />
-          <span className="w-full truncate text-center text-[11px] text-ink-2">{channel.name}</span>
+          <ChannelAvatar channel={channel} size={84} ring={ringFor(channel.id)} />
+          <span className="w-full truncate text-center text-xs text-ink-2">{channel.name}</span>
         </button>
       ))}
     </nav>
@@ -548,6 +551,7 @@ function StoryViewer({
             <Link href={`/c/${channel.handle}`} onClick={onClose} className="flex items-center gap-2">
               <ChannelAvatar channel={channel} size={32} />
               <span className="text-sm font-semibold text-white">{channel.name}</span>
+              <OfficialBadge className="shrink-0" />
             </Link>
             {publicCount(story.viewCount) !== null ? (
               <span className="text-xs text-white/70">{publicCount(story.viewCount)} views</span>

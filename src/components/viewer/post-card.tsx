@@ -9,7 +9,7 @@ import { publicEnv } from "@/lib/env";
 import type { ViewerChannel, ViewerPost } from "@/lib/viewer/data";
 import { publicCount, timeAgo } from "@/lib/viewer/order";
 import { shareLink, useGuestActions, useOptimisticToggle } from "./actions";
-import { HeartIcon, SaveIcon, ShareIcon } from "./icons";
+import { HeartIcon, OfficialBadge, SaveIcon, ShareIcon } from "./icons";
 import { ClipEmbed, DoubleTap, ImageCarousel, PausedMark, PostImage, ReelVideo, SoundButton, isLandscape, useTapToPause } from "./media";
 import { useOnScreen } from "./playback";
 import { useMarkSeen } from "./seen";
@@ -28,10 +28,19 @@ export function ChannelAvatar({
   size?: number;
   ring?: "unseen" | "seen" | null;
 }) {
-  const ringClass =
-    ring === "unseen" ? "p-[2px] bg-accent" : ring === "seen" ? "p-[2px] bg-ink-3/60" : "";
+  // Big circles (Stories row, profiles) get a thicker ring.
+  const pad = size >= 70 ? "p-[3px]" : "p-[2px]";
+  const ringClass = ring === "unseen" ? pad : ring === "seen" ? `${pad} bg-ink-3/60` : "";
   return (
-    <span className={`inline-flex shrink-0 rounded-full ${ringClass}`} style={{ width: size, height: size }}>
+    <span
+      className={`inline-flex shrink-0 rounded-full ${ringClass}`}
+      style={{
+        width: size,
+        height: size,
+        // New Stories: a warm gold gradient, so "new" reads at a glance.
+        ...(ring === "unseen" ? { backgroundImage: "linear-gradient(45deg, #C9781E, #E8B04B 45%, #F7D774)" } : null),
+      }}
+    >
       <span className="inline-flex h-full w-full overflow-hidden rounded-full border-2 border-night bg-night-3">
         {channel.avatarUrl ? (
           <img src={channel.avatarUrl} alt="" width={size} height={size} className="h-full w-full object-cover" />
@@ -73,7 +82,7 @@ export function FollowButton({
       title={error ?? undefined}
       className={
         compact
-          ? `text-sm font-semibold ${on ? "text-ink-3" : "text-accent"}`
+          ? `rounded-lg px-3 py-1 text-sm font-semibold ${on ? "bg-night-3 text-ink-2" : "bg-accent text-night"}`
           : `rounded-lg px-5 py-1.5 text-sm font-semibold ${
               on ? "border border-line bg-night-2 text-ink" : "bg-accent text-night"
             }`
@@ -201,6 +210,7 @@ export function PostHeader({ post, showFollow = true }: { post: ViewerPost; show
         <span className="min-w-0">
           <span className="flex items-center gap-2">
             <span className="truncate text-sm font-semibold text-ink">{post.channel.name}</span>
+            {post.channel.kind === "original" ? <OfficialBadge className="shrink-0" /> : null}
             {post.channel.kind === "curated" ? (
               <span className="rounded border border-line px-1.5 text-[10px] uppercase tracking-wide text-ink-3">
                 Curated
