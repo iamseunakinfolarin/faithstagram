@@ -36,3 +36,14 @@ export function uploadStalled(
 ): boolean {
   return media.status === "pending" && !media.provider_asset_id && now - new Date(media.created_at).getTime() > 60 * 60 * 1000;
 }
+
+/** A Reel draft whose video has finished processing, so it can go live as is. */
+export function isReadyReel(post: {
+  status: string;
+  format: string;
+  post_media: { kind: string; status?: string; provider_playback_id?: string | null }[] | null;
+}): boolean {
+  if (post.status !== "draft" || post.format !== "video") return false;
+  const media = post.post_media ?? [];
+  return media.length > 0 && media.every((m) => m.kind === "video" && m.status === "ready" && !!m.provider_playback_id);
+}

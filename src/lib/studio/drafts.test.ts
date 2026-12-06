@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isEmptyDraft, uploadStalled, type DraftLike } from "./drafts";
+import { isEmptyDraft, uploadStalled, type DraftLike, isReadyReel } from "./drafts";
 
 const now = Date.parse("2026-11-29T12:00:00Z");
 const old = "2026-11-29T10:00:00Z";
@@ -43,5 +43,19 @@ describe("uploadStalled", () => {
     expect(uploadStalled({ ...m, created_at: "2026-11-29T11:30:00Z" }, now)).toBe(false);
     expect(uploadStalled({ ...m, provider_asset_id: "mux1" }, now)).toBe(false);
     expect(uploadStalled({ ...m, status: "ready" }, now)).toBe(false);
+  });
+});
+
+describe("isReadyReel", () => {
+  const video = { kind: "video", status: "ready", provider_playback_id: "abc" };
+  it("accepts a Reel draft with a processed video", () => {
+    expect(isReadyReel({ status: "draft", format: "video", post_media: [video] })).toBe(true);
+  });
+  it("rejects videos still processing, missing media, other formats and live posts", () => {
+    expect(isReadyReel({ status: "draft", format: "video", post_media: [{ ...video, status: "processing" }] })).toBe(false);
+    expect(isReadyReel({ status: "draft", format: "video", post_media: [{ ...video, provider_playback_id: null }] })).toBe(false);
+    expect(isReadyReel({ status: "draft", format: "video", post_media: [] })).toBe(false);
+    expect(isReadyReel({ status: "draft", format: "photo", post_media: [video] })).toBe(false);
+    expect(isReadyReel({ status: "published", format: "video", post_media: [video] })).toBe(false);
   });
 });

@@ -6,8 +6,9 @@ import { mediaThumb } from "@/lib/media";
 import { createClient } from "@/lib/supabase/server";
 import { LocalTime } from "@/components/studio/local-time";
 import { buttonPrimary, FORMAT_LABELS, STATUS_STYLES } from "@/components/studio/ui";
-import { isEmptyDraft } from "@/lib/studio/drafts";
+import { isEmptyDraft, isReadyReel } from "@/lib/studio/drafts";
 import { EmptyDraftsButton } from "./empty-drafts-button";
+import { PublishReadyButton } from "./publish-ready-button";
 import { QueueActions } from "./queue-actions";
 
 const TABS = [
@@ -53,6 +54,7 @@ export default async function QueuePage({
         : query.order("updated_at", { ascending: false });
   const { data: posts, error } = await query;
 
+  const readyCount = tab.status === "draft" ? (posts ?? []).filter((p) => isReadyReel(p)).length : 0;
   const emptyCount = tab.status === "draft" ? (posts ?? []).filter((p) => isEmptyDraft(p)).length : 0;
   const href = (t: string, c: string | null) => `/studio/queue?tab=${t}${c ? `&channel=${c}` : ""}`;
 
@@ -107,7 +109,8 @@ export default async function QueuePage({
       {error ? <p className="mt-6 text-sm text-red-700">Could not load posts: {error.message}</p> : null}
 
       {tab.status === "draft" ? (
-        <div className="mt-4">
+        <div className="mt-4 flex flex-wrap items-start gap-4">
+          <PublishReadyButton count={readyCount} channelId={channelId} />
           <EmptyDraftsButton count={emptyCount} channelId={channelId} />
         </div>
       ) : null}
