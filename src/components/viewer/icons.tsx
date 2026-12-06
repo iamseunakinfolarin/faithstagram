@@ -56,7 +56,7 @@ export function ReelIcon({ filled, ...p }: IconProps) {
   return (
     <Svg {...p}>
       <rect x="6" y="3.5" width="12" height="17" rx="3" fill={filled ? "currentColor" : "none"} />
-      <path d="m10.5 9.5 4 2.5-4 2.5z" fill={filled ? "#0e0c0a" : "currentColor"} stroke={filled ? "#0e0c0a" : "currentColor"} />
+      <path d="m10.5 9.5 4 2.5-4 2.5z" fill={filled ? "var(--v-night)" : "currentColor"} stroke={filled ? "var(--v-night)" : "currentColor"} />
     </Svg>
   );
 }

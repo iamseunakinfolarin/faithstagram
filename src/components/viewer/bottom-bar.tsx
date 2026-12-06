@@ -33,7 +33,7 @@ export function BottomBar() {
                 className={`flex h-11 w-12 items-center justify-center ${active ? "text-ink" : "text-ink-3"}`}
               >
                 {center ? (
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent text-night">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent text-on-accent">
                     <Icon width={22} height={22} strokeWidth={2.2} />
                   </span>
                 ) : (

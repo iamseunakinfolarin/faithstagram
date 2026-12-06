@@ -126,7 +126,7 @@ export function ReelsFeed({ initialItems }: { initialItems: FeedItem[] }) {
 
   if (!posts.length) {
     return (
-      <div className="flex items-center justify-center px-6 text-center text-ink-3" style={{ height: ITEM_HEIGHT }}>
+      <div className="theme-dark flex items-center justify-center bg-night px-6 text-center text-ink-3" style={{ height: ITEM_HEIGHT }}>
         {done ? "Reels will appear here soon." : <span className="h-10 w-10 animate-pulse rounded-full bg-night-3" aria-label="Loading Reels" />}
         <div ref={sentinel} className="h-px" />
       </div>
@@ -134,7 +134,7 @@ export function ReelsFeed({ initialItems }: { initialItems: FeedItem[] }) {
   }
 
   return (
-    <div className="no-scrollbar snap-y snap-mandatory overflow-y-auto bg-black" style={{ height: ITEM_HEIGHT }}>
+    <div className="theme-dark no-scrollbar snap-y snap-mandatory overflow-y-auto bg-black" style={{ height: ITEM_HEIGHT }}>
       <VideoPool>
         {posts.map((post, i) => (
           <div key={`${post.id}-${i}`}>

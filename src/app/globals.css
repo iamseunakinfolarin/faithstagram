@@ -11,15 +11,44 @@
   --font-sans: var(--font-inter);
   --font-display: var(--font-fraunces);
 
-  /* Viewer app palette: dark, warm, with one gold accent. */
-  --color-night: #0e0c0a;
-  --color-night-2: #1a1713;
-  --color-night-3: #26221c;
-  --color-line: #3a342b;
-  --color-ink: #f6f1e7;
-  --color-ink-2: #c9bfae;
-  --color-ink-3: #9a907f;
+  /* Viewer app palette, from the CSS variables below: white by default,
+     dark on video screens (.theme-dark), with one gold accent. */
+  --color-night: var(--v-night);
+  --color-night-2: var(--v-night-2);
+  --color-night-3: var(--v-night-3);
+  --color-line: var(--v-line);
+  --color-ink: var(--v-ink);
+  --color-ink-2: var(--v-ink-2);
+  --color-ink-3: var(--v-ink-3);
   --color-accent: #e8b04b;
+  /* Gold for text and icons: darker on white so it stays readable. */
+  --color-accent-ink: var(--v-accent-ink);
+  /* Text on a gold button. */
+  --color-on-accent: #1a1306;
+}
+
+/* White, like Instagram's light look. */
+:root {
+  --v-night: #ffffff;
+  --v-night-2: #f2f2f2;
+  --v-night-3: #e6e6e6;
+  --v-line: #dbdbdb;
+  --v-ink: #0a0a0a;
+  --v-ink-2: #3a3a3a;
+  --v-ink-3: #737373;
+  --v-accent-ink: #9a6408;
+}
+
+/* Reels and the Story viewer stay dark: white text over video. */
+.theme-dark {
+  --v-night: #0e0c0a;
+  --v-night-2: #1a1713;
+  --v-night-3: #26221c;
+  --v-line: #3a342b;
+  --v-ink: #f6f1e7;
+  --v-ink-2: #c9bfae;
+  --v-ink-3: #9a907f;
+  --v-accent-ink: #e8b04b;
 }
 
 body {

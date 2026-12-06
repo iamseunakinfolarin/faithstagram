@@ -133,7 +133,7 @@ export function HomeFeed() {
           <PostCard key={`${item.id}-${i}`} post={item} priority={i === 0} feed />
         ) : (
           <div key={`caught-up-${i}`} className="flex flex-col items-center gap-1 px-6 py-8 text-center">
-            <span className="text-2xl text-accent" aria-hidden="true">✓</span>
+            <span className="text-2xl text-accent-ink" aria-hidden="true">✓</span>
             <p className="font-display text-lg text-ink">You&apos;re all caught up</p>
             <p className="text-sm text-ink-3">You&apos;ve seen this week&apos;s posts from channels you follow.</p>
           </div>

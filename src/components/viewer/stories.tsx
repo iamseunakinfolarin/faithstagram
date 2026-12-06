@@ -492,7 +492,7 @@ function StoryViewer({
       role="dialog"
       aria-modal="true"
       aria-label={`${channel.name} Stories`}
-      className="fixed inset-0 z-50 flex justify-center bg-black"
+      className="theme-dark fixed inset-0 z-50 flex justify-center bg-black"
     >
       <div className="relative h-full w-full max-w-[480px] overflow-hidden">
         {/* Media */}

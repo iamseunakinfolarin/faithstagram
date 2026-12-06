@@ -77,7 +77,7 @@ export function InstallButton({ className }: { className?: string }) {
       }}
       className={
         className ??
-        "inline-flex items-center gap-1.5 rounded-full border border-accent/60 px-3 py-1 text-xs font-semibold text-accent"
+        "inline-flex items-center gap-1.5 rounded-full border border-accent/60 px-3 py-1 text-xs font-semibold text-accent-ink"
       }
     >
       <InstallIcon width={16} height={16} />
@@ -119,7 +119,7 @@ export function IosInstallSheet() {
             <p className="font-display text-lg text-ink">Add {APP_NAME} to your Home Screen</p>
             <ol className="mt-2 space-y-1.5 text-sm text-ink-2">
               <li className="flex items-center gap-2">
-                1. Tap <ShareIcon width={18} height={18} className="inline text-accent" /> Share in Safari
+                1. Tap <ShareIcon width={18} height={18} className="inline text-accent-ink" /> Share in Safari
               </li>
               <li>2. Choose “Add to Home Screen”</li>
             </ol>

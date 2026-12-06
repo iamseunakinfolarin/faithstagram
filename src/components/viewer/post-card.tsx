@@ -45,7 +45,7 @@ export function ChannelAvatar({
         {channel.avatarUrl ? (
           <img src={channel.avatarUrl} alt="" width={size} height={size} className="h-full w-full object-cover" />
         ) : (
-          <span className="flex h-full w-full items-center justify-center font-display text-sm text-accent">
+          <span className="flex h-full w-full items-center justify-center font-display text-sm text-accent-ink">
             {channel.name.slice(0, 1)}
           </span>
         )}
@@ -82,9 +82,9 @@ export function FollowButton({
       title={error ?? undefined}
       className={
         compact
-          ? `rounded-lg px-3 py-1 text-sm font-semibold ${on ? "bg-night-3 text-ink-2" : "bg-accent text-night"}`
+          ? `rounded-lg px-3 py-1 text-sm font-semibold ${on ? "bg-night-3 text-ink-2" : "bg-accent text-on-accent"}`
           : `rounded-lg px-5 py-1.5 text-sm font-semibold ${
-              on ? "border border-line bg-night-2 text-ink" : "bg-accent text-night"
+              on ? "border border-line bg-night-2 text-ink" : "bg-accent text-on-accent"
             }`
       }
     >
@@ -164,7 +164,7 @@ export function ActionBar({
         onClick={() => actions.toggleLike()}
         aria-pressed={actions.liked}
         aria-label={actions.liked ? "Unlike" : "Like"}
-        className={`${button} ${actions.liked ? "text-accent" : "text-ink"}`}
+        className={`${button} ${actions.liked ? "text-accent-ink" : "text-ink"}`}
       >
         <HeartIcon filled={actions.liked} width={26} height={26} />
         {column && likes !== null ? <span>{likes}</span> : null}
@@ -178,7 +178,7 @@ export function ActionBar({
         onClick={() => actions.toggleSave()}
         aria-pressed={actions.saved}
         aria-label={actions.saved ? "Remove from Saved" : "Save"}
-        className={`${button} ${actions.saved ? "text-accent" : "text-ink"} ${column ? "" : "ml-auto"}`}
+        className={`${button} ${actions.saved ? "text-accent-ink" : "text-ink"} ${column ? "" : "ml-auto"}`}
       >
         <SaveIcon filled={actions.saved} width={26} height={26} />
       </button>

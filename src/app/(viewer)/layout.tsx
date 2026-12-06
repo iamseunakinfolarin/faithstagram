@@ -6,7 +6,7 @@ import { ViewerProviders } from "@/components/viewer/providers";
 
 export const viewport: Viewport = {
   themeColor: BACKGROUND,
-  colorScheme: "dark",
+  colorScheme: "light",
   viewportFit: "cover",
 };
 

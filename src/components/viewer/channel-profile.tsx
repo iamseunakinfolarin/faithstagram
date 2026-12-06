@@ -37,10 +37,11 @@ export function ChannelProfileView({ channel }: { channel: ChannelProfile }) {
           )}
           <div className="min-w-0 flex-1 space-y-2">
             <h2 className="font-display text-2xl leading-tight text-ink">
-              {channel.name}
               {channel.kind === "original" ? (
-                <OfficialBadge size={20} className="ml-2 inline-block align-[-0.15em]" />
-              ) : null}
+                <NameWithBadge name={channel.name} />
+              ) : (
+                channel.name
+              )}
             </h2>
             <p className="text-sm text-ink-2">
               {channel.posts.length} posts
@@ -55,7 +56,7 @@ export function ChannelProfileView({ channel }: { channel: ChannelProfile }) {
               <>
                 {" "}
                 Contact:{" "}
-                <a href={`mailto:${channel.contactEmail}`} className="text-accent underline">
+                <a href={`mailto:${channel.contactEmail}`} className="text-accent-ink underline">
                   {channel.contactEmail}
                 </a>
               </>
@@ -115,5 +116,21 @@ export function ChannelProfileView({ channel }: { channel: ChannelProfile }) {
         <p className="px-6 py-12 text-center text-sm text-ink-3">No {tab === "posts" ? "posts" : "Reels"} yet.</p>
       )}
     </div>
+  );
+}
+
+/** Keeps the badge on the same line as the last word of the name. */
+function NameWithBadge({ name }: { name: string }) {
+  const cut = name.lastIndexOf(" ");
+  const head = cut === -1 ? "" : name.slice(0, cut + 1);
+  const last = cut === -1 ? name : name.slice(cut + 1);
+  return (
+    <>
+      {head}
+      <span className="whitespace-nowrap">
+        {last}
+        <OfficialBadge size={20} className="ml-1.5 inline-block align-[-0.15em]" />
+      </span>
+    </>
   );
 }

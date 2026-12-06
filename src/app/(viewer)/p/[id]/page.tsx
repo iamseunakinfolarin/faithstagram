@@ -49,7 +49,7 @@ export default async function PostPage({ params }: Props) {
       </header>
       <PostCard post={post} priority />
       <section className="flex flex-col items-center gap-3 px-6 py-8 text-center">
-        <Link href="/" className="w-full rounded-xl bg-accent px-5 py-3 font-semibold text-night">
+        <Link href="/" className="w-full rounded-xl bg-accent px-5 py-3 font-semibold text-on-accent">
           Open {APP_NAME}
         </Link>
         <InstallButton className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-line px-5 py-3 text-sm font-semibold text-ink" />
