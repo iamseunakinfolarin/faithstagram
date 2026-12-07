@@ -10,12 +10,9 @@ export const inter = localFont({
   display: "swap",
 });
 
-/** Fraunces (OFL) for headings and the wordmark. */
-export const fraunces = localFont({
-  src: [
-    { path: "../assets/fonts/fraunces-latin-600-normal.woff", weight: "600", style: "normal" },
-    { path: "../assets/fonts/fraunces-latin-600-italic.woff", weight: "600", style: "italic" },
-  ],
-  variable: "--font-fraunces",
+/** Outfit (OFL) for headings and the wordmark. Scripture card images keep Fraunces (src/lib/cards). */
+export const outfit = localFont({
+  src: [{ path: "../assets/fonts/outfit-latin-600-normal.woff", weight: "600", style: "normal" }],
+  variable: "--font-outfit",
   display: "swap",
 });

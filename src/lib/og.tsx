@@ -54,7 +54,7 @@ export async function renderOgJpeg(post: ViewerPost | null): Promise<Buffer> {
                 Curated clip
               </div>
             ) : null}
-            <div style={{ display: "flex", fontFamily: "Fraunces", fontWeight: 600, fontSize: image ? 64 : 84, color: INK, lineHeight: 1.1 }}>
+            <div style={{ display: "flex", fontFamily: "Outfit", fontWeight: 600, fontSize: image ? 64 : 84, color: INK, lineHeight: 1.1 }}>
               {title}
             </div>
             {line ? (
@@ -64,7 +64,7 @@ export async function renderOgJpeg(post: ViewerPost | null): Promise<Buffer> {
           <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
             {/* eslint-disable-next-line @next/next/no-img-element -- rendered by ImageResponse, not the browser */}
             <img src={LOGO_DATA_URL} width={56} height={56} alt="" />
-            <div style={{ display: "flex", fontFamily: "Fraunces", fontWeight: 600, fontSize: 36, color: ACCENT }}>
+            <div style={{ display: "flex", fontFamily: "Outfit", fontWeight: 600, fontSize: 36, color: ACCENT }}>
               {APP_NAME}
             </div>
           </div>

@@ -12,7 +12,7 @@ export default function HomePage() {
       <HomeSnap />
       <header data-home-header className="sticky top-[env(safe-area-inset-top)] z-30 flex items-center gap-2 border-b border-line/60 bg-night/95 px-3 py-2.5 backdrop-blur">
         <AppMark />
-        <h1 className="font-display text-2xl text-ink">{APP_NAME}</h1>
+        <h1 className="font-display text-2xl tracking-tight text-ink">{APP_NAME}</h1>
         <div className="ml-auto">
           <InstallButton />
         </div>

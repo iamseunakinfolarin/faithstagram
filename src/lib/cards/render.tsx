@@ -18,11 +18,13 @@ export function loadFonts() {
     readFile(join(fontDir, "fraunces-latin-600-italic.woff")),
     readFile(join(fontDir, "inter-latin-400-normal.woff")),
     readFile(join(fontDir, "inter-latin-600-normal.woff")),
-  ]).then(([fraunces, frauncesItalic, inter, interSemi]) => [
+    readFile(join(fontDir, "outfit-latin-600-normal.woff")),
+  ]).then(([fraunces, frauncesItalic, inter, interSemi, outfit]) => [
     { name: "Fraunces", data: fraunces, weight: 600, style: "normal" },
     { name: "Fraunces", data: frauncesItalic, weight: 600, style: "italic" },
     { name: "Inter", data: inter, weight: 400, style: "normal" },
     { name: "Inter", data: interSemi, weight: 600, style: "normal" },
+    { name: "Outfit", data: outfit, weight: 600, style: "normal" },
   ]);
   return fontsPromise;
 }
