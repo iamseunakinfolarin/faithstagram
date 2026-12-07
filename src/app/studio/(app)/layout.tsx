@@ -1,3 +1,4 @@
+import { AppMark } from "@/components/viewer/icons";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireStaff } from "@/lib/auth";
@@ -13,7 +14,8 @@ export default async function StudioLayout({ children }: { children: React.React
   return (
     <div className="min-h-screen bg-stone-50 md:flex">
       <aside className="border-b border-stone-200 bg-white p-4 md:min-h-screen md:w-60 md:border-b-0 md:border-r">
-        <Link href="/studio" className="mb-4 block text-lg font-semibold text-stone-900">
+        <Link href="/studio" className="mb-4 flex items-center gap-2 text-lg font-semibold text-stone-900">
+          <AppMark size={28} />
           Faithstagram <span className="font-normal text-stone-500">Studio</span>
         </Link>
         <StudioNav />

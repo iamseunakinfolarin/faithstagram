@@ -2,6 +2,7 @@ import "server-only";
 import { ImageResponse } from "next/og";
 import sharp from "sharp";
 import { ACCENT, APP_NAME } from "@/lib/brand";
+import { LOGO_DATA_URL } from "@/lib/brand-logo";
 import { loadFonts } from "@/lib/cards/render";
 import type { ViewerPost } from "@/lib/viewer/data";
 
@@ -61,7 +62,8 @@ export async function renderOgJpeg(post: ViewerPost | null): Promise<Buffer> {
             ) : null}
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-            <div style={{ display: "flex", width: 44, height: 8, backgroundColor: ACCENT, borderRadius: 4 }} />
+            {/* eslint-disable-next-line @next/next/no-img-element -- rendered by ImageResponse, not the browser */}
+            <img src={LOGO_DATA_URL} width={56} height={56} alt="" />
             <div style={{ display: "flex", fontFamily: "Fraunces", fontWeight: 600, fontSize: 36, color: ACCENT }}>
               {APP_NAME}
             </div>

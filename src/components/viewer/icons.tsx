@@ -2,6 +2,7 @@
  * Faithstagram's own line icons (24 px grid, 1.8 px stroke). Drawn for this
  * app; not taken from any other product's icon set.
  */
+import Image from "next/image";
 import type { SVGProps } from "react";
 
 type IconProps = SVGProps<SVGSVGElement> & { filled?: boolean };
@@ -159,12 +160,7 @@ export function GridIcon(p: IconProps) {
 }
 
 /** The app mark: a small flame over an open page, in the accent color. */
-export function AppMark(p: SVGProps<SVGSVGElement>) {
-  return (
-    <svg viewBox="0 0 32 32" width={28} height={28} aria-hidden="true" {...p}>
-      <path d="M16 3.5c3.2 3.6 5 6.6 5 9.6a5 5 0 0 1-10 0c0-1.6.6-2.9 1.6-4.2.3 1.8 1.2 2.8 2.4 3.2-.6-2.9-.1-5.6 1-8.6z" fill="#E8B04B" />
-      <path d="M4 20.5c4-1.5 8-1.2 12 1.3 4-2.5 8-2.8 12-1.3V27c-4-1.5-8-1.2-12 1.3C12 25.8 8 25.5 4 27z" fill="none" stroke="#E8B04B" strokeWidth="1.8" strokeLinejoin="round" />
-      <path d="M16 21.8v6.5" stroke="#E8B04B" strokeWidth="1.8" />
-    </svg>
-  );
+/** The round Faithstagram logo (public/brand/logo.png, built by scripts/make-icons.mjs). */
+export function AppMark({ size = 30, className }: { size?: number; className?: string }) {
+  return <Image src="/brand/logo.png" width={size} height={size} alt="" priority className={className} />;
 }

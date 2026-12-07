@@ -1,3 +1,4 @@
+import { AppMark } from "@/components/viewer/icons";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getStaff } from "@/lib/auth";
@@ -16,6 +17,7 @@ export default async function LoginPage({
   return (
     <main className="flex min-h-screen items-center justify-center bg-stone-50 px-4">
       <div className="w-full max-w-sm rounded-2xl border border-stone-200 bg-white p-8 shadow-sm">
+        <AppMark size={48} className="mb-4" />
         <h1 className="text-2xl font-semibold text-stone-900">Faithstagram Studio</h1>
         <p className="mb-6 mt-1 text-sm text-stone-500">Staff sign-in. Accounts are created by an admin.</p>
         <LoginForm next={next} />
