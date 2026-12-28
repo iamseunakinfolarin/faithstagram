@@ -156,6 +156,28 @@ test.describe("viewer app at phone width", () => {
     expect(await noSideScroll(page)).toBe(true);
   });
 
+  test("Unclaimed ministry: tag, no badge, and Claim it leads to sign-up", async ({ page }) => {
+    await page.goto("/c/benidahosa");
+    await expect(page.getByText("Unclaimed", { exact: true })).toBeVisible();
+    await page.getByRole("link", { name: "Claim it" }).click();
+    await page.waitForURL("**/claim/benidahosa");
+    await expect(page.getByRole("heading", { name: "Claim Bishop Ben Idahosa" })).toBeVisible();
+    await page.getByRole("link", { name: "Create account or sign in" }).click();
+    await page.waitForURL(/\/account\?next=%2Fclaim%2Fbenidahosa/);
+    await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
+    await expect(page.getByLabel("Email")).toBeVisible();
+    expect(await noSideScroll(page)).toBe(true);
+  });
+
+  test("Account: reachable from the Home header; Bring a ministry asks for an account", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("link", { name: "Your account" }).click();
+    await page.waitForURL("**/account");
+    await expect(page.getByRole("button", { name: "Create account" })).toBeVisible();
+    await page.goto("/ministries/new");
+    await expect(page.getByRole("link", { name: "Create account or sign in" })).toBeVisible();
+  });
+
   test("Post page: link-preview tags and Open Faithstagram", async ({ page }) => {
     const id = await firstPostId(page);
     await page.goto(`/p/${id}`);

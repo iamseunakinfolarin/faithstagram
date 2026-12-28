@@ -87,6 +87,7 @@ export type Database = {
         Row: {
           avatar_path: string | null
           bio: string | null
+          claimed_at: string | null
           contact_email: string | null
           created_at: string
           follower_count: number
@@ -94,17 +95,20 @@ export type Database = {
           id: string
           instagram_handle: string | null
           kind: Database["public"]["Enums"]["channel_kind"]
+          ministry_status: Database["public"]["Enums"]["ministry_status"]
           name: string
           status: Database["public"]["Enums"]["channel_status"]
           stories_per_day: number
           tiktok_handle: string | null
           updated_at: string
+          verified: boolean
           workspace_id: string
           youtube_channel_id: string | null
         }
         Insert: {
           avatar_path?: string | null
           bio?: string | null
+          claimed_at?: string | null
           contact_email?: string | null
           created_at?: string
           follower_count?: number
@@ -112,17 +116,20 @@ export type Database = {
           id?: string
           instagram_handle?: string | null
           kind?: Database["public"]["Enums"]["channel_kind"]
+          ministry_status?: Database["public"]["Enums"]["ministry_status"]
           name: string
           status?: Database["public"]["Enums"]["channel_status"]
           stories_per_day?: number
           tiktok_handle?: string | null
           updated_at?: string
+          verified?: boolean
           workspace_id: string
           youtube_channel_id?: string | null
         }
         Update: {
           avatar_path?: string | null
           bio?: string | null
+          claimed_at?: string | null
           contact_email?: string | null
           created_at?: string
           follower_count?: number
@@ -130,11 +137,13 @@ export type Database = {
           id?: string
           instagram_handle?: string | null
           kind?: Database["public"]["Enums"]["channel_kind"]
+          ministry_status?: Database["public"]["Enums"]["ministry_status"]
           name?: string
           status?: Database["public"]["Enums"]["channel_status"]
           stories_per_day?: number
           tiktok_handle?: string | null
           updated_at?: string
+          verified?: boolean
           workspace_id?: string
           youtube_channel_id?: string | null
         }
@@ -196,6 +205,87 @@ export type Database = {
             columns: ["post_id"]
             isOneToOne: false
             referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ministry_requests: {
+        Row: {
+          channel_id: string | null
+          contact_name: string
+          contact_role: string
+          created_at: string
+          evidence: string | null
+          id: string
+          kind: Database["public"]["Enums"]["ministry_request_kind"]
+          ministry_name: string
+          proposed_handle: string | null
+          requester_email: string | null
+          requester_id: string
+          result_channel_id: string | null
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: Database["public"]["Enums"]["ministry_request_status"]
+          updated_at: string
+          verification_code: string
+          website: string | null
+        }
+        Insert: {
+          channel_id?: string | null
+          contact_name: string
+          contact_role: string
+          created_at?: string
+          evidence?: string | null
+          id?: string
+          kind: Database["public"]["Enums"]["ministry_request_kind"]
+          ministry_name: string
+          proposed_handle?: string | null
+          requester_email?: string | null
+          requester_id?: string
+          result_channel_id?: string | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: Database["public"]["Enums"]["ministry_request_status"]
+          updated_at?: string
+          verification_code?: string
+          website?: string | null
+        }
+        Update: {
+          channel_id?: string | null
+          contact_name?: string
+          contact_role?: string
+          created_at?: string
+          evidence?: string | null
+          id?: string
+          kind?: Database["public"]["Enums"]["ministry_request_kind"]
+          ministry_name?: string
+          proposed_handle?: string | null
+          requester_email?: string | null
+          requester_id?: string
+          result_channel_id?: string | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: Database["public"]["Enums"]["ministry_request_status"]
+          updated_at?: string
+          verification_code?: string
+          website?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ministry_requests_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "channels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ministry_requests_result_channel_id_fkey"
+            columns: ["result_channel_id"]
+            isOneToOne: false
+            referencedRelation: "channels"
             referencedColumns: ["id"]
           },
         ]
@@ -368,6 +458,33 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      profiles: {
+        Row: {
+          bio: string | null
+          created_at: string
+          display_name: string
+          handle: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          bio?: string | null
+          created_at?: string
+          display_name: string
+          handle: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          bio?: string | null
+          created_at?: string
+          display_name?: string
+          handle?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       recommendations: {
         Row: {
@@ -681,6 +798,7 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          is_platform: boolean
           name: string
           slug: string
           updated_at: string
@@ -688,6 +806,7 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          is_platform?: boolean
           name: string
           slug: string
           updated_at?: string
@@ -695,6 +814,7 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          is_platform?: boolean
           name?: string
           slug?: string
           updated_at?: string
@@ -715,9 +835,22 @@ export type Database = {
         }
         Returns: string
       }
+      create_profile: {
+        Args: { p_born_on: string; p_display_name: string; p_handle: string }
+        Returns: Database["public"]["Tables"]["profiles"]["Row"]
+      }
+      delete_my_account: { Args: Record<PropertyKey, never>; Returns: undefined }
       next_in_loop: { Args: { p_story_id: string }; Returns: string }
       post_readiness: { Args: { p_post_id: string }; Returns: string[] }
       remove_story: { Args: { p_story_id: string }; Returns: undefined }
+      review_ministry_request: {
+        Args: { p_approve: boolean; p_id: string; p_note?: string }
+        Returns: Database["public"]["Tables"]["ministry_requests"]["Row"]
+      }
+      set_channel_verified: {
+        Args: { p_channel: string; p_verified: boolean }
+        Returns: undefined
+      }
       suggest_clip: {
         Args: {
           p_external_id: string
@@ -748,6 +881,9 @@ export type Database = {
       media_kind: "image" | "video"
       media_status: "pending" | "processing" | "ready" | "failed"
       member_role: "admin" | "editor"
+      ministry_request_kind: "claim" | "new_ministry" | "removal"
+      ministry_request_status: "pending" | "approved" | "rejected"
+      ministry_status: "unclaimed" | "claimed"
       post_format: "photo" | "carousel" | "video" | "card" | "clip"
       post_status: "draft" | "scheduled" | "published" | "archived"
       report_status: "open" | "resolved" | "dismissed"
@@ -886,6 +1022,9 @@ export const Constants = {
       media_kind: ["image", "video"],
       media_status: ["pending", "processing", "ready", "failed"],
       member_role: ["admin", "editor"],
+      ministry_request_kind: ["claim", "new_ministry", "removal"],
+      ministry_request_status: ["pending", "approved", "rejected"],
+      ministry_status: ["unclaimed", "claimed"],
       post_format: ["photo", "carousel", "video", "card", "clip"],
       post_status: ["draft", "scheduled", "published", "archived"],
       report_status: ["open", "resolved", "dismissed"],

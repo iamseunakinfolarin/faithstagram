@@ -15,6 +15,10 @@ export type ViewerChannel = {
   name: string;
   kind: "original" | "curated";
   avatarUrl: string | null;
+  /** Gold badge: reviewed by Faithstagram (docs/product-plan.md). */
+  verified: boolean;
+  /** Set up by Faithstagram from public content; the ministry has not claimed it yet. */
+  unclaimed: boolean;
 };
 
 export type ViewerMedia = {
@@ -54,7 +58,7 @@ export const PAGE_SIZE: Record<FeedKind | "saved", number> = { home: 6, reels: 4
 
 const POST_SELECT =
   "id, format, caption, publish_at, like_count, share_count, show_in_feed, clip_platform, clip_external_id, clip_url, " +
-  "channels ( id, handle, name, kind, avatar_path ), " +
+  "channels ( id, handle, name, kind, avatar_path, verified, ministry_status ), " +
   "post_media ( id, kind, position, storage_path, thumb_path, width, height, alt_text, provider_playback_id, duration_seconds, status )";
 
 type PostRow = {
@@ -68,7 +72,7 @@ type PostRow = {
   clip_platform: Platform | null;
   clip_external_id: string | null;
   clip_url: string | null;
-  channels: { id: string; handle: string; name: string; kind: "original" | "curated"; avatar_path: string | null } | null;
+  channels: { id: string; handle: string; name: string; kind: "original" | "curated"; avatar_path: string | null; verified: boolean; ministry_status: "unclaimed" | "claimed" } | null;
   post_media: {
     id: string;
     kind: "image" | "video";
@@ -98,6 +102,8 @@ function toChannel(row: NonNullable<PostRow["channels"]>): ViewerChannel {
     name: row.name,
     kind: row.kind,
     avatarUrl: avatarUrl(row.avatar_path),
+    verified: row.verified,
+    unclaimed: row.ministry_status === "unclaimed",
   };
 }
 
@@ -290,7 +296,7 @@ export async function getChannelProfile(handle: string): Promise<ChannelProfile 
   const { supabase, userId } = await getViewer();
   const { data: channel } = await supabase
     .from("channels")
-    .select("id, handle, name, kind, avatar_path, bio, follower_count, contact_email, status")
+    .select("id, handle, name, kind, avatar_path, bio, follower_count, contact_email, status, verified, ministry_status")
     .eq("handle", handle.toLowerCase())
     .eq("status", "active")
     .maybeSingle();
@@ -317,6 +323,8 @@ export async function getChannelProfile(handle: string): Promise<ChannelProfile 
     name: channel.name,
     kind: channel.kind,
     avatarUrl: avatarUrl(channel.avatar_path),
+    verified: channel.verified,
+    unclaimed: channel.ministry_status === "unclaimed",
     bio: channel.bio,
     followerCount: channel.follower_count,
     contactEmail: channel.kind === "curated" ? channel.contact_email : null,

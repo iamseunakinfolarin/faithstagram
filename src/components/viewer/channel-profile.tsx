@@ -37,12 +37,16 @@ export function ChannelProfileView({ channel }: { channel: ChannelProfile }) {
           )}
           <div className="min-w-0 flex-1 space-y-2">
             <h2 className="font-display text-2xl leading-tight text-ink">
-              {channel.kind === "original" ? (
-                <NameWithBadge name={channel.name} />
-              ) : (
-                channel.name
-              )}
+              {channel.verified ? <NameWithBadge name={channel.name} /> : channel.name}
             </h2>
+            {channel.unclaimed ? (
+              <span
+                className="inline-block rounded-full border border-line bg-night-2 px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide text-ink-3"
+                title="Set up by Faithstagram from this ministry's public content"
+              >
+                Unclaimed
+              </span>
+            ) : null}
             <p className="text-sm text-ink-2">
               {channel.posts.length} posts
               {followerCount !== null ? ` · ${followerCount.toLocaleString()} followers` : ""}
@@ -64,6 +68,14 @@ export function ChannelProfileView({ channel }: { channel: ChannelProfile }) {
           </p>
         ) : null}
         {channel.bio ? <p className="whitespace-pre-line text-sm text-ink">{channel.bio}</p> : null}
+        {channel.unclaimed ? (
+          <p className="text-xs text-ink-3">
+            Is this your ministry?{" "}
+            <Link href={`/claim/${channel.handle}`} className="font-semibold text-accent-ink underline">
+              Claim it
+            </Link>
+          </p>
+        ) : null}
         <FollowButton
           channelId={channel.id}
           initial={channel.following}

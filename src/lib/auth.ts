@@ -14,6 +14,10 @@ export type Staff = {
   userId: string;
   email: string | null;
   memberships: StaffMembership[];
+  /** Member of the Faithstagram (platform) workspace, not just a ministry's. */
+  isPlatform: boolean;
+  /** Admin of the Faithstagram workspace: reviews claims and sets the verified badge. */
+  isPlatformAdmin: boolean;
 };
 
 /**
@@ -29,7 +33,7 @@ export const getStaff = cache(async (): Promise<Staff | null> => {
 
   const { data: rows, error: membersError } = await supabase
     .from("workspace_members")
-    .select("workspace_id, role, workspaces ( name )")
+    .select("workspace_id, role, workspaces ( name, is_platform )")
     .eq("user_id", claims.sub);
   if (membersError || !rows || rows.length === 0) return null;
 
@@ -41,6 +45,8 @@ export const getStaff = cache(async (): Promise<Staff | null> => {
       workspaceName: row.workspaces?.name ?? "Workspace",
       role: row.role,
     })),
+    isPlatform: rows.some((row) => row.workspaces?.is_platform),
+    isPlatformAdmin: rows.some((row) => row.workspaces?.is_platform && row.role === "admin"),
   };
 });
 

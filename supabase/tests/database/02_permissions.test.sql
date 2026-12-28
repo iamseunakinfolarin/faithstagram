@@ -227,8 +227,8 @@ select lives_ok(
   $$ insert into public.workspace_members (workspace_id, user_id, role) values ('10000000-0000-4000-8000-00000000000a', 'b0000000-0000-4000-8000-000000000001', 'editor') $$,
   'an admin can add staff to their workspace'
 );
-select isnt_empty($$ select 1 from public.audit_log where entity = 'workspace_members' $$,
-  'staff changes are written to the audit log, readable by admins');
+select is_empty($$ select 1 from public.audit_log $$,
+  'a ministry workspace admin cannot read the audit log (Faithstagram admins only)');
 
 -- ---------------------------------------------------------------------------
 -- A staff member's anonymous session never counts as staff

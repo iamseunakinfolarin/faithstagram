@@ -23,7 +23,7 @@ function ChannelLine({ post }: { post: ViewerPost }) {
       <Link href={`/c/${post.channel.handle}`} className="flex min-w-0 items-center gap-2">
         <ChannelAvatar channel={post.channel} size={32} />
         <span className="truncate text-sm font-semibold text-ink">{post.channel.name}</span>
-        {post.channel.kind === "original" ? <OfficialBadge className="shrink-0" /> : null}
+        {post.channel.verified ? <OfficialBadge className="shrink-0" /> : null}
         {post.channel.kind === "curated" ? (
           <span className="rounded border border-line px-1.5 text-[10px] uppercase tracking-wide text-ink-3">Curated</span>
         ) : null}

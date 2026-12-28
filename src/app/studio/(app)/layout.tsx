@@ -18,7 +18,7 @@ export default async function StudioLayout({ children }: { children: React.React
           <AppMark size={28} />
           Faithstagram <span className="font-normal text-stone-500">Studio</span>
         </Link>
-        <StudioNav />
+        <StudioNav platform={staff.isPlatform} />
         <div className="mt-6 border-t border-stone-200 pt-4 text-xs text-stone-500">
           <p className="truncate" title={staff.email ?? undefined}>{staff.email}</p>
           <p className="capitalize">{staff.memberships.map((m) => m.role).join(", ")}</p>

@@ -6,6 +6,7 @@ import { avatarUrl } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 import { updateChannel } from "../actions";
 import { ChannelForm } from "../channel-form";
+import { VerifiedToggle } from "../../requests/review-buttons";
 
 export default async function EditChannelPage({
   params,
@@ -36,6 +37,23 @@ export default async function EditChannelPage({
           Channel created.
         </p>
       ) : null}
+      <section className="mb-6 flex max-w-2xl flex-wrap items-center gap-3 rounded-2xl border border-stone-200 bg-white p-4">
+        <span
+          className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+            channel.ministry_status === "unclaimed" ? "bg-stone-100 text-stone-700" : "bg-green-100 text-green-800"
+          }`}
+        >
+          {channel.ministry_status === "unclaimed" ? "Unclaimed" : "Claimed"}
+        </span>
+        <span className="text-sm text-stone-600">
+          {channel.verified ? "Verified: shows the gold badge." : "Not verified: no gold badge."}
+        </span>
+        {staff.isPlatformAdmin ? (
+          <div className="ml-auto">
+            <VerifiedToggle channelId={channel.id} verified={channel.verified} />
+          </div>
+        ) : null}
+      </section>
       <ChannelForm
         key={channel.updated_at}
         action={updateChannel.bind(null, channel.id)}

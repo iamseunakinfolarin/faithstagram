@@ -126,6 +126,16 @@ export function PlayIcon(p: IconProps) {
   );
 }
 
+/** Account: a head and shoulders. */
+export function PersonIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <circle cx="12" cy="8.5" r="3.5" />
+      <path d="M5 19.5c1.2-3.3 3.8-5 7-5s5.8 1.7 7 5" />
+    </Svg>
+  );
+}
+
 export function InstallIcon(p: IconProps) {
   return (
     <Svg {...p}>

@@ -38,6 +38,7 @@ export type StoryChannel = {
   handle: string;
   name: string;
   avatarUrl: string | null;
+  verified: boolean;
   following: boolean;
   stories: Story[];
 };
@@ -58,7 +59,7 @@ type StoryRow = {
   channel_id: string;
   position: number;
   view_count: number;
-  channels: { id: string; handle: string; name: string; kind: "original" | "curated"; avatar_path: string | null } | null;
+  channels: { id: string; handle: string; name: string; kind: "original" | "curated"; avatar_path: string | null; verified: boolean; ministry_status: "unclaimed" | "claimed" } | null;
   posts: {
     id: string;
     format: ViewerPost["format"];
@@ -88,7 +89,7 @@ async function loadStories(day: string) {
     .from("stories")
     .select(
       "id, channel_id, position, view_count, " +
-        "channels!stories_channel_id_fkey ( id, handle, name, kind, avatar_path ), " +
+        "channels!stories_channel_id_fkey ( id, handle, name, kind, avatar_path, verified, ministry_status ), " +
         "posts!stories_post_fkey ( id, format, caption, like_count, share_count, publish_at, show_in_feed ), " +
         "post_media!stories_media_fkey ( kind, storage_path, thumb_path, provider_playback_id, alt_text, width, height )",
     )
@@ -124,6 +125,7 @@ async function loadStories(day: string) {
       handle: ch.handle,
       name: ch.name,
       avatarUrl: avatarUrl(ch.avatar_path),
+      verified: ch.verified,
       following: followed.has(ch.id),
       stories: [],
     };
@@ -153,7 +155,15 @@ async function loadStories(day: string) {
         likeCount: p.like_count,
         shareCount: p.share_count,
         showInFeed: p.show_in_feed,
-        channel: { id: ch.id, handle: ch.handle, name: ch.name, kind: ch.kind, avatarUrl: avatarUrl(ch.avatar_path) },
+        channel: {
+          id: ch.id,
+          handle: ch.handle,
+          name: ch.name,
+          kind: ch.kind,
+          avatarUrl: avatarUrl(ch.avatar_path),
+          verified: ch.verified,
+          unclaimed: ch.ministry_status === "unclaimed",
+        },
         media: [],
         clip: null,
         liked: liked.has(p.id),
@@ -551,7 +561,7 @@ function StoryViewer({
             <Link href={`/c/${channel.handle}`} onClick={onClose} className="flex items-center gap-2">
               <ChannelAvatar channel={channel} size={32} />
               <span className="text-sm font-semibold text-white">{channel.name}</span>
-              <OfficialBadge className="shrink-0" />
+              {channel.verified ? <OfficialBadge className="shrink-0" /> : null}
             </Link>
             {publicCount(story.viewCount) !== null ? (
               <span className="text-xs text-white/70">{publicCount(story.viewCount)} views</span>
