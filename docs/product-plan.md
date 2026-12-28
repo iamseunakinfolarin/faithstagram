@@ -27,7 +27,7 @@ keep that purpose in front of people.
 
 ### Paid plans
 
-- **Ministry**: $100 plus an optional donation. Sold on the web in Studio (Stripe). Billing period to confirm.
+- **Ministry**: $100 a year or $10 a month, plus an optional donation. Sold on the web in Studio (Stripe).
 - **Personal**: unlocks video uploads. Price and period to confirm.
 - Apple rule: anything bought inside the iOS app must use In-App Purchase (15 to 30% fee). The iOS app therefore sells nothing for ministries; personal plans are either web-only (with the US link-out to web checkout) or also offered through In-App Purchase. To decide when the iOS build starts.
 
