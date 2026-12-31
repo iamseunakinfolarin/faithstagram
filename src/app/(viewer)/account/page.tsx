@@ -4,6 +4,7 @@ import { safeNext } from "@/lib/accounts";
 import { getAccount } from "@/lib/account-session";
 import { createClient } from "@/lib/supabase/server";
 import { noteClass, secondaryButton } from "@/components/viewer/form-ui";
+import { LegalLinks } from "@/components/viewer/legal";
 import { DeleteAccountButton, WithdrawRequestButton } from "./account-buttons";
 import { AuthForm } from "./auth-form";
 import { signOutOfAccount } from "./actions";
@@ -149,6 +150,7 @@ async function ReadyAccount({ account }: { account: Extract<Awaited<ReturnType<t
         </form>
         <DeleteAccountButton />
       </section>
+      <LegalLinks />
     </>
   );
 }

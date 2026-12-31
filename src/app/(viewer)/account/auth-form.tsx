@@ -178,6 +178,19 @@ export function AuthForm({ next, guest, initialMode = "signup" }: { next: string
           <button type="submit" disabled={pending} className={primaryButton}>
             {pending ? "Please wait…" : mode === "signup" ? "Create account" : mode === "signin" ? "Sign in" : "Send link"}
           </button>
+          {mode === "signup" ? (
+            <p className="text-center text-xs text-ink-3">
+              By creating an account you agree to our{" "}
+              <a href="/terms" className="underline">
+                Terms of use
+              </a>{" "}
+              and{" "}
+              <a href="/privacy" className="underline">
+                Privacy policy
+              </a>
+              .
+            </p>
+          ) : null}
         </form>
       )}
 

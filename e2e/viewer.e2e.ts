@@ -212,6 +212,17 @@ test.describe("viewer app at phone width", () => {
     expect((await request.get("/apple-icon.png")).status()).toBe(200);
   });
 
+  test("Privacy, terms and support pages (App Store requirements)", async ({ page }) => {
+    await page.goto("/terms");
+    await expect(page.getByText("We have zero tolerance for objectionable content and abusive users.")).toBeVisible();
+    await page.getByRole("navigation", { name: "Legal" }).getByRole("link", { name: "Privacy policy" }).click();
+    await page.waitForURL("**/privacy");
+    await expect(page.getByRole("heading", { name: "Children" })).toBeVisible();
+    await page.goto("/support");
+    await expect(page.getByRole("heading", { name: "Report a post or block someone" })).toBeVisible();
+    expect(await noSideScroll(page)).toBe(true);
+  });
+
   test("Studio is closed to signed-out visitors", async ({ page }) => {
     await page.goto("/studio/queue");
     await expect(page).toHaveURL(/\/studio\/login/);
