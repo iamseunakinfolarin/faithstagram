@@ -35,6 +35,21 @@ export async function proxy(request: NextRequest) {
   const isStaffSession = Boolean(claims?.sub) && claims?.is_anonymous !== true;
 
   const { pathname } = request.nextUrl;
+
+  // Supabase sends people to the Site URL with ?code=... when an email link's
+  // redirect is not on its allow list. Finish the sign-in instead of dropping it.
+  const code = request.nextUrl.searchParams.get("code");
+  if (pathname === "/" && code) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/auth/confirm";
+    url.search = "";
+    url.searchParams.set("code", code);
+    url.searchParams.set("next", "/account");
+    const redirect = NextResponse.redirect(url);
+    for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
+    return redirect;
+  }
+
   const isStudio = pathname === "/studio" || pathname.startsWith("/studio/");
   // Sign-in and invitation pages work without a staff session.
   const isLogin = pathname === "/studio/login" || pathname === "/studio/set-password";
