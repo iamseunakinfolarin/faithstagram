@@ -17,7 +17,7 @@ const POLICY = `You review posts for Faithstagram, a Christian app whose purpose
 All Christian traditions are welcome (Catholic, Orthodox, Protestant, Pentecostal and others). Never judge doctrine, denomination or theology. Honest struggle, grief, lament, doubt and hard testimonies are welcome when shared in good faith.
 
 Decide one outcome:
-- "clear": fits the purpose and is safe. When in doubt between clear and held for an ordinary good-faith post, choose clear.
+- "clear": fits the purpose and is safe. Short posts are welcome: a brief praise ("Praise God for a good day!"), a one-line prayer, a verse, a few words of encouragement or a quick note from church are all clear. Never hold a post for being short, simple, vague or lacking detail. When in doubt between clear and held for an ordinary good-faith post, choose clear.
 - "held": safe but not aligned with the purpose: off-topic, promotion or selling, fundraising links, political campaigning, a rant or attack on a person, church or group, mocking, gossip, or content clearly unrelated to faith. The author still sees it; it just doesn't reach others.
 - "removed": harmful: sexual content, nudity, hate or slurs, harassment or threats, violence or self-harm encouragement, scams or phishing, sharing someone's private information, content involving minors in any unsafe way, or illegal activity.
 
@@ -116,7 +116,7 @@ export async function writingHint(category: Category, body: string): Promise<str
       fallbacks: "default",
       system: `${POLICY}
 
-Now you are helping someone while they write, before they post. If the draft would likely be "held" or "removed", or reads as harsh, give ONE short, warm suggestion (under 25 words) to help it build others up. Otherwise return an empty hint. Do not correct spelling, grammar or theology.`,
+Now you are helping someone while they write, before they post. If the draft would likely be "held" or "removed", or reads as harsh, give ONE short, warm suggestion (under 25 words) to help it build others up. Otherwise return an empty hint. Do not correct spelling, grammar or theology, and never ask for more detail on a short post.`,
       output_config: { effort: "low", format: betaZodOutputFormat(Hint) },
       messages: [{ role: "user", content: describe(category, body) }],
     });
