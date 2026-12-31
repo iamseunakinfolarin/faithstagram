@@ -27,10 +27,24 @@ export function AuthForm({ next, guest }: { next: string; guest: boolean }) {
   const [mode, setMode] = useState<Mode>("signup");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [token, setToken] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState<string | null>(null);
+
+  /** Waits for Cloudflare's check (usually already done in the background). */
+  async function getCaptchaToken(): Promise<string | undefined> {
+    if (!SITE_KEY) return undefined; // CAPTCHA not configured: Supabase must have it off too
+    const widget = turnstile.current;
+    if (!widget) throw new Error("The security check is still loading. Try again in a moment.");
+    if (widget.isExpired()) widget.reset();
+    const ready = widget.getResponse();
+    if (ready) return ready;
+    try {
+      return await widget.getResponsePromise(30_000);
+    } catch {
+      throw new Error("The security check did not finish. Check your connection and try again.");
+    }
+  }
 
   function switchTo(m: Mode) {
     setMode(m);
@@ -41,19 +55,15 @@ export function AuthForm({ next, guest }: { next: string; guest: boolean }) {
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     setError(null);
-    if (SITE_KEY && !token) {
-      setError("The security check is still loading. Try again in a moment.");
-      return;
-    }
     if (mode !== "forgot" && password.length < 8) {
       setError("Use a password of at least 8 characters.");
       return;
     }
     setPending(true);
     const supabase = createClient();
-    const captchaToken = token ?? undefined;
     const confirmUrl = (to: string) => `${window.location.origin}/auth/confirm?next=${encodeURIComponent(to)}`;
     try {
+      const captchaToken = await getCaptchaToken();
       if (mode === "signup") {
         const { data, error } = await supabase.auth.signUp({
           email,
@@ -97,7 +107,7 @@ export function AuthForm({ next, guest }: { next: string; guest: boolean }) {
       );
     } finally {
       setPending(false);
-      setToken(null);
+      // Each token works once: prepare a fresh one for the next attempt.
       turnstile.current?.reset();
     }
   }
@@ -157,8 +167,6 @@ export function AuthForm({ next, guest }: { next: string; guest: boolean }) {
             <Turnstile
               ref={turnstile}
               siteKey={SITE_KEY}
-              onSuccess={setToken}
-              onExpire={() => setToken(null)}
               options={{ action: "account", theme: "light", size: "flexible", appearance: "interaction-only" }}
             />
           ) : null}
