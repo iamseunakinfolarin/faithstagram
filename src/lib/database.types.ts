@@ -157,6 +157,147 @@ export type Database = {
           },
         ]
       }
+      community_posts: {
+        Row: {
+          audience: Database["public"]["Enums"]["post_audience"]
+          author_id: string
+          body: string
+          category: Database["public"]["Enums"]["post_category"]
+          created_at: string
+          featured_at: string | null
+          id: string
+          moderated_at: string | null
+          moderated_by: string | null
+          moderation_labels: string[]
+          moderation_note: string | null
+          moderation_status: Database["public"]["Enums"]["moderation_status"]
+          photo_alt: string | null
+          photo_height: number | null
+          photo_path: string | null
+          photo_width: number | null
+          updated_at: string
+        }
+        Insert: {
+          audience?: Database["public"]["Enums"]["post_audience"]
+          author_id?: string
+          body: string
+          category: Database["public"]["Enums"]["post_category"]
+          created_at?: string
+          featured_at?: string | null
+          id?: string
+          moderated_at?: string | null
+          moderated_by?: string | null
+          moderation_labels?: string[]
+          moderation_note?: string | null
+          moderation_status?: Database["public"]["Enums"]["moderation_status"]
+          photo_alt?: string | null
+          photo_height?: number | null
+          photo_path?: string | null
+          photo_width?: number | null
+          updated_at?: string
+        }
+        Update: {
+          audience?: Database["public"]["Enums"]["post_audience"]
+          author_id?: string
+          body?: string
+          category?: Database["public"]["Enums"]["post_category"]
+          created_at?: string
+          featured_at?: string | null
+          id?: string
+          moderated_at?: string | null
+          moderated_by?: string | null
+          moderation_labels?: string[]
+          moderation_note?: string | null
+          moderation_status?: Database["public"]["Enums"]["moderation_status"]
+          photo_alt?: string | null
+          photo_height?: number | null
+          photo_path?: string | null
+          photo_width?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_posts_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      community_reactions: {
+        Row: {
+          created_at: string
+          kind: Database["public"]["Enums"]["reaction_kind"]
+          post_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          kind: Database["public"]["Enums"]["reaction_kind"]
+          post_id: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          kind?: Database["public"]["Enums"]["reaction_kind"]
+          post_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_reactions_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "community_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      community_reports: {
+        Row: {
+          created_at: string
+          details: string | null
+          id: string
+          post_id: string
+          reason: string
+          reporter_id: string
+          resolved_at: string | null
+          resolved_by: string | null
+          status: Database["public"]["Enums"]["report_status"]
+        }
+        Insert: {
+          created_at?: string
+          details?: string | null
+          id?: string
+          post_id: string
+          reason: string
+          reporter_id?: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: Database["public"]["Enums"]["report_status"]
+        }
+        Update: {
+          created_at?: string
+          details?: string | null
+          id?: string
+          post_id?: string
+          reason?: string
+          reporter_id?: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: Database["public"]["Enums"]["report_status"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_reports_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "community_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       follows: {
         Row: {
           channel_id: string
@@ -287,6 +428,32 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "channels"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      person_follows: {
+        Row: {
+          created_at: string
+          followee_id: string
+          follower_id: string
+        }
+        Insert: {
+          created_at?: string
+          followee_id: string
+          follower_id?: string
+        }
+        Update: {
+          created_at?: string
+          followee_id?: string
+          follower_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "person_follows_followee_id_fkey"
+            columns: ["followee_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
           },
         ]
       }
@@ -765,6 +932,24 @@ export type Database = {
         }
         Relationships: []
       }
+      user_blocks: {
+        Row: {
+          blocked_id: string
+          blocker_id: string
+          created_at: string
+        }
+        Insert: {
+          blocked_id: string
+          blocker_id?: string
+          created_at?: string
+        }
+        Update: {
+          blocked_id?: string
+          blocker_id?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
       workspace_members: {
         Row: {
           created_at: string
@@ -884,8 +1069,20 @@ export type Database = {
       ministry_request_kind: "claim" | "new_ministry" | "removal"
       ministry_request_status: "pending" | "approved" | "rejected"
       ministry_status: "unclaimed" | "claimed"
+      moderation_status: "pending" | "clear" | "held" | "removed"
+      post_audience: "everyone" | "followers"
+      post_category:
+        | "what_i_learned"
+        | "sermon_notes"
+        | "act_of_kindness"
+        | "testimony"
+        | "scripture"
+        | "prayer"
+        | "encouragement"
+        | "personal_evangelism"
       post_format: "photo" | "carousel" | "video" | "card" | "clip"
       post_status: "draft" | "scheduled" | "published" | "archived"
+      reaction_kind: "amen" | "inspired" | "encouraged" | "praying"
       report_status: "open" | "resolved" | "dismissed"
       story_source: "loop" | "editor"
     }
@@ -1025,8 +1222,21 @@ export const Constants = {
       ministry_request_kind: ["claim", "new_ministry", "removal"],
       ministry_request_status: ["pending", "approved", "rejected"],
       ministry_status: ["unclaimed", "claimed"],
+      moderation_status: ["pending", "clear", "held", "removed"],
+      post_audience: ["everyone", "followers"],
+      post_category: [
+        "what_i_learned",
+        "sermon_notes",
+        "act_of_kindness",
+        "testimony",
+        "scripture",
+        "prayer",
+        "encouragement",
+        "personal_evangelism",
+      ],
       post_format: ["photo", "carousel", "video", "card", "clip"],
       post_status: ["draft", "scheduled", "published", "archived"],
+      reaction_kind: ["amen", "inspired", "encouraged", "praying"],
       report_status: ["open", "resolved", "dismissed"],
       story_source: ["loop", "editor"],
     },

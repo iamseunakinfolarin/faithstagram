@@ -1,4 +1,4 @@
--- Schema guards: all 20 tables exist, every table has row-level security,
+-- Schema guards: all 25 tables exist, every table has row-level security,
 -- and security definer helpers stay out of the exposed schema.
 begin;
 create extension if not exists pgtap with schema extensions;
@@ -11,9 +11,10 @@ select tables_are(
     'workspaces', 'workspace_members', 'channels', 'posts', 'post_media', 'stories',
     'topics', 'post_topics', 'scripture', 'likes', 'saves', 'shares', 'follows',
     'story_views', 'candidates', 'recommendations', 'reports', 'audit_log',
-    'profiles', 'ministry_requests'
+    'profiles', 'ministry_requests',
+    'person_follows', 'user_blocks', 'community_posts', 'community_reactions', 'community_reports'
   ],
-  'public has exactly the 20 expected tables'
+  'public has exactly the 25 expected tables'
 );
 
 select is(

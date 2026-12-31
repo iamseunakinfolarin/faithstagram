@@ -14,6 +14,7 @@
     "test:e2e": "playwright test --trace off"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@marsidev/react-turnstile": "1.6.3",
     "@mux/mux-node": "15.5.0",
     "@mux/mux-player-react": "3.14.1",
