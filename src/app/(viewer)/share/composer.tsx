@@ -9,15 +9,33 @@ import { shrinkPhoto } from "@/components/viewer/shrink-photo";
 
 type Result = { id: string; status: "clear" | "held" | "removed" | "pending"; note: string | null; audience: string };
 
+export type EditingPost = {
+  id: string;
+  category: Category;
+  body: string;
+  audience: "everyone" | "followers";
+  photoUrl: string | null;
+  photoAlt: string;
+};
+
 /**
  * The composer: choose what kind of post it is (each with its verse), write,
  * optionally add a photo, then the AI check. A gentle hint may appear while
  * writing; it never blocks posting.
  */
-export function Composer({ isMinor, initialCategory }: { isMinor: boolean; initialCategory: Category | null }) {
-  const [category, setCategory] = useState<Category | null>(initialCategory);
-  const [body, setBody] = useState("");
-  const [audience, setAudience] = useState<"everyone" | "followers">("everyone");
+export function Composer({
+  isMinor,
+  initialCategory,
+  editing = null,
+}: {
+  isMinor: boolean;
+  initialCategory: Category | null;
+  editing?: EditingPost | null;
+}) {
+  const [category, setCategory] = useState<Category | null>(editing?.category ?? initialCategory);
+  const [body, setBody] = useState(editing?.body ?? "");
+  const [audience, setAudience] = useState<"everyone" | "followers">(editing?.audience ?? "everyone");
+  const [keepPhoto, setKeepPhoto] = useState(Boolean(editing?.photoUrl));
   const [photo, setPhoto] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [alt, setAlt] = useState("");
@@ -64,6 +82,22 @@ export function Composer({ isMinor, initialCategory }: { isMinor: boolean; initi
     setPending(true);
     setError(null);
     try {
+      if (editing) {
+        const res = await fetch(`/api/community/posts/${editing.id}`, {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            category,
+            body,
+            audience: followersOnly ? "followers" : audience,
+            removePhoto: Boolean(editing.photoUrl) && !keepPhoto,
+          }),
+        });
+        const json = (await res.json()) as Result & { error?: string };
+        if (!res.ok) throw new Error(json.error ?? "Your changes could not be saved. Please try again.");
+        setResult(json);
+        return;
+      }
       const form = new FormData();
       form.set("category", category);
       form.set("body", body);
@@ -94,7 +128,7 @@ export function Composer({ isMinor, initialCategory }: { isMinor: boolean; initi
       <div className="space-y-4">
         {result.status === "clear" ? (
           <>
-            <h2 className="font-display text-2xl text-ink">Shared</h2>
+            <h2 className="font-display text-2xl text-ink">{editing ? "Updated" : "Shared"}</h2>
             <p className={noteClass}>
               Thank you for building others up.{" "}
               {result.audience === "followers" ? "Your followers can see it now." : "Others can see it now."}
@@ -118,6 +152,7 @@ export function Composer({ isMinor, initialCategory }: { isMinor: boolean; initi
           <Link href={`/community/post/${result.id}`} className={primaryButton}>
             See your post
           </Link>
+          {editing ? null : (
           <button
             type="button"
             className={secondaryButton}
@@ -131,6 +166,7 @@ export function Composer({ isMinor, initialCategory }: { isMinor: boolean; initi
           >
             Share something else
           </button>
+          )}
         </div>
       </div>
     );
@@ -205,6 +241,29 @@ export function Composer({ isMinor, initialCategory }: { isMinor: boolean; initi
         </p>
       ) : null}
 
+      {editing?.photoUrl ? (
+        keepPhoto ? (
+          <div className="relative overflow-hidden rounded-xl border border-line">
+            <img src={editing.photoUrl} alt={editing.photoAlt} className="max-h-80 w-full object-contain" />
+            <button
+              type="button"
+              onClick={() => setKeepPhoto(false)}
+              className="absolute right-2 top-2 rounded-full bg-black/60 px-2 py-1 text-xs font-semibold text-white"
+            >
+              Remove photo
+            </button>
+          </div>
+        ) : (
+          <p className={hintClass}>
+            The photo will be removed when you save.{" "}
+            <button type="button" onClick={() => setKeepPhoto(true)} className="underline">
+              Keep it
+            </button>
+          </p>
+        )
+      ) : null}
+
+      {editing ? null : (
       <div className="space-y-2">
         {preview ? (
           <div className="space-y-2">
@@ -235,6 +294,7 @@ export function Composer({ isMinor, initialCategory }: { isMinor: boolean; initi
           </label>
         )}
       </div>
+      )}
 
       <fieldset className="space-y-1.5">
         <legend className={labelClass}>Who can see it</legend>
@@ -270,7 +330,7 @@ export function Composer({ isMinor, initialCategory }: { isMinor: boolean; initi
         </p>
       ) : null}
       <button type="submit" disabled={pending || !body.trim()} className={primaryButton}>
-        {pending ? "Checking and sharing…" : "Share"}
+        {pending ? (editing ? "Checking and saving…" : "Checking and sharing…") : editing ? "Save changes" : "Share"}
       </button>
       <p className={`${hintClass} text-center`}>
         Posts are checked to keep Faithstagram edifying. All Christian traditions are welcome.

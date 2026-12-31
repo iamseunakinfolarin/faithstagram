@@ -158,9 +158,16 @@ function Menu({ post }: { post: CommunityPost }) {
       {open ? (
         <div className="absolute right-0 top-9 z-20 w-56 overflow-hidden rounded-xl border border-line bg-night shadow-lg">
           {post.mine ? (
-            <button type="button" disabled={pending} onClick={remove} className="block w-full px-3 py-2.5 text-left text-sm text-red-700">
-              Delete post
-            </button>
+            <>
+              {post.status !== "removed" ? (
+                <Link href={`/share?edit=${post.id}`} className="block w-full px-3 py-2.5 text-left text-sm text-ink">
+                  Edit post
+                </Link>
+              ) : null}
+              <button type="button" disabled={pending} onClick={remove} className="block w-full px-3 py-2.5 text-left text-sm text-red-700">
+                Delete post
+              </button>
+            </>
           ) : (
             <>
               <button
@@ -247,6 +254,14 @@ export function CommunityCard({ post, link = true }: { post: CommunityPost; link
             {post.status === "pending" ? "Being checked. " : post.status === "held" ? "Only you can see this. " : "Not shared. "}
           </span>
           {post.note ?? (post.status === "pending" ? "This usually takes a few seconds." : "")}
+          {post.status === "held" ? (
+            <>
+              {" "}
+              <Link href={`/share?edit=${post.id}`} className="font-semibold text-accent-ink underline">
+                Edit and resubmit
+              </Link>
+            </>
+          ) : null}
         </p>
       ) : null}
 
