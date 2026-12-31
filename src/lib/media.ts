@@ -33,3 +33,9 @@ export function imagePaths(channelId: string, postId: string, position: number) 
     thumb: `${channelId}/${postId}/thumb-${position}.webp`,
   };
 }
+
+/** Public URL of a personal post's photo (community bucket). */
+export function communityPhotoUrl(path: string | null | undefined): string | null {
+  if (!path) return null;
+  return `${publicEnv.supabaseUrl}/storage/v1/object/public/community/${path}`;
+}

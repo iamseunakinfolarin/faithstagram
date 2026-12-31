@@ -1011,6 +1011,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      am_i_under_18: { Args: Record<PropertyKey, never>; Returns: boolean }
       choose_story_post: {
         Args: {
           p_channel_id: string

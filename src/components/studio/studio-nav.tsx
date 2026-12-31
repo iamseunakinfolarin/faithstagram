@@ -11,6 +11,7 @@ const items = [
   { href: "/studio/queue", label: "Queue", ready: true },
   { href: "/studio/stories", label: "Stories", ready: true },
   { href: "/studio/inbox", label: "Inbox", ready: false, platformOnly: true },
+  { href: "/studio/moderation", label: "Moderation", ready: true, platformOnly: true },
   { href: "/studio/requests", label: "Ministry requests", ready: true, platformOnly: true },
   { href: "/studio/staff", label: "Staff", ready: true },
 ];

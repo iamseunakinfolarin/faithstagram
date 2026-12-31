@@ -6,8 +6,8 @@ import { CompassIcon, HomeIcon, PlusIcon, ReelIcon, SaveIcon } from "./icons";
 
 const TABS = [
   { href: "/", label: "Home", Icon: HomeIcon },
-  { href: "/explore", label: "Explore", Icon: CompassIcon },
-  { href: "/suggest", label: "Suggest", Icon: PlusIcon, center: true },
+  { href: "/community", label: "Community", Icon: CompassIcon },
+  { href: "/share", label: "Share", Icon: PlusIcon, center: true },
   { href: "/reels", label: "Reels", Icon: ReelIcon },
   { href: "/saved", label: "Saved", Icon: SaveIcon },
 ] as const;

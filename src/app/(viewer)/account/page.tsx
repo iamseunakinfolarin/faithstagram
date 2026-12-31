@@ -86,6 +86,9 @@ async function ReadyAccount({ account }: { account: Extract<Awaited<ReturnType<t
       <section className="space-y-1">
         <h2 className="font-display text-2xl text-ink">{account.profile.display_name}</h2>
         <p className="text-sm text-ink-2">{account.email}</p>
+        <Link href={`/u/${account.profile.handle}`} className="inline-block pt-1 text-sm font-semibold text-accent-ink underline">
+          View your profile and posts
+        </Link>
         {account.profile.bio ? <p className="whitespace-pre-line pt-1 text-sm text-ink">{account.profile.bio}</p> : null}
       </section>
 

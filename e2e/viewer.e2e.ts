@@ -218,10 +218,23 @@ test.describe("viewer app at phone width", () => {
     await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
   });
 
-  test("Explore and Suggest show Coming soon", async ({ page }) => {
-    for (const path of ["/explore", "/suggest"]) {
-      await page.goto(path);
-      await expect(page.getByText(/coming soon/i).first()).toBeVisible();
-    }
+  test("Community: categories, a channel page under its verse, Explore redirects", async ({ page }) => {
+    await page.goto("/explore");
+    await page.waitForURL("**/community");
+    await expect(page.getByRole("heading", { name: "Community" })).toBeVisible();
+    await page.getByRole("navigation", { name: "Categories" }).getByRole("link", { name: "Deliberately Kind" }).click();
+    await page.waitForURL("**/community/deliberately-kind");
+    await expect(page.getByText("Be ye kind one to another.")).toBeVisible();
+    await expect(page.getByText("Ephesians 4:32")).toBeVisible();
+    expect(await noSideScroll(page)).toBe(true);
+  });
+
+  test("Share: the centre button opens the composer, which asks for an account", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("link", { name: "Share" }).first().click();
+    await page.waitForURL("**/share");
+    await expect(page.getByRole("link", { name: "Create account or sign in" })).toBeVisible();
+    await page.goto("/suggest");
+    await expect(page.getByText(/coming soon/i).first()).toBeVisible();
   });
 });
