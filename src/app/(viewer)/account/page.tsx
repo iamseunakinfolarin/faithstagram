@@ -30,10 +30,13 @@ export default async function AccountPage({
 
   return (
     <>
-      <header className="sticky top-[env(safe-area-inset-top)] z-30 border-b border-line/60 bg-night/95 px-4 py-3 backdrop-blur">
-        <h1 className="text-lg font-semibold text-ink">
+      <header className="sticky top-[env(safe-area-inset-top)] z-30 flex items-center gap-3 border-b border-line/60 bg-night/95 px-4 py-3 backdrop-blur">
+        <h1 className="min-w-0 flex-1 truncate text-lg font-semibold text-ink">
           {account.state === "ready" ? `@${account.profile.handle}` : "Your account"}
         </h1>
+        <Link href="/" className="shrink-0 text-sm font-semibold text-accent-ink">
+          Back to the feed
+        </Link>
       </header>
       <div className="space-y-6 px-4 py-5">
         {params.link === "expired" ? (

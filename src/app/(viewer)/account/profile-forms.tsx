@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import { MIN_AGE, normalizeHandle, suggestHandle } from "@/lib/accounts";
 import { errorClass, fieldClass, hintClass, labelClass, noteClass, primaryButton } from "@/components/viewer/form-ui";
@@ -110,7 +111,10 @@ export function EditProfileForm({ displayName, bio }: { displayName: string; bio
       ) : null}
       {state.done ? (
         <p role="status" className={noteClass}>
-          Saved.
+          Saved.{" "}
+          <Link href="/" className="font-semibold text-accent-ink underline">
+            Back to the feed
+          </Link>
         </p>
       ) : null}
       <button type="submit" disabled={pending} className={primaryButton}>
