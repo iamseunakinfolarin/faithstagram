@@ -61,7 +61,13 @@ export function AuthForm({ next, guest }: { next: string; guest: boolean }) {
           options: { captchaToken, emailRedirectTo: confirmUrl(`/account?next=${encodeURIComponent(next)}`) },
         });
         if (error) throw error;
-        if (data.session) {
+        // Supabase answers a sign-up for an existing email with a user that
+        // has no identities (and sends nothing), so it cannot be used to
+        // discover accounts. Point the person to sign in instead.
+        if (data.user && (data.user.identities?.length ?? 0) === 0) {
+          setMode("signin");
+          setError("That email already has an account. Sign in with your password below.");
+        } else if (data.session) {
           router.refresh();
         } else {
           setSent(`We sent a link to ${email}. Open it on this device to confirm your email and finish setting up.`);
