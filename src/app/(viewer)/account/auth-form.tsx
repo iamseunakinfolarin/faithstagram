@@ -21,10 +21,10 @@ const TITLES: Record<Mode, string> = {
  * check Supabase requires for guests and the Studio. A new account confirms
  * its email first when Supabase is set to require it.
  */
-export function AuthForm({ next, guest }: { next: string; guest: boolean }) {
+export function AuthForm({ next, guest, initialMode = "signup" }: { next: string; guest: boolean; initialMode?: Mode }) {
   const router = useRouter();
   const turnstile = useRef<TurnstileInstance | undefined>(undefined);
-  const [mode, setMode] = useState<Mode>("signup");
+  const [mode, setMode] = useState<Mode>(initialMode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [pending, setPending] = useState(false);
@@ -89,7 +89,7 @@ export function AuthForm({ next, guest }: { next: string; guest: boolean }) {
       } else {
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
           captchaToken,
-          redirectTo: confirmUrl("/account/new-password"),
+          redirectTo: confirmUrl(`/account/new-password?next=${encodeURIComponent(next)}`),
         });
         if (error) throw error;
         setSent(`If ${email} has an account, we sent it a link to choose a new password.`);

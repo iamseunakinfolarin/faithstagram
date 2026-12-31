@@ -21,6 +21,11 @@ export default async function LoginPage({
         <h1 className="text-2xl font-semibold text-stone-900">Faithstagram Studio</h1>
         <p className="mb-6 mt-1 text-sm text-stone-500">Staff sign-in. Accounts are created by an admin.</p>
         <LoginForm next={next} />
+        <p className="mt-4 text-center text-sm">
+          <a href="/account?mode=forgot&next=%2Fstudio" className="text-stone-600 underline hover:text-stone-900">
+            Forgot your password?
+          </a>
+        </p>
       </div>
     </main>
   );

@@ -22,7 +22,7 @@ const STATUS_STYLE = {
 export default async function AccountPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string; link?: string }>;
+  searchParams: Promise<{ next?: string; link?: string; mode?: string }>;
 }) {
   const params = await searchParams;
   const next = safeNext(params.next);
@@ -46,7 +46,11 @@ export default async function AccountPage({
         ) : null}
 
         {account.state === "signed_out" || account.state === "guest" ? (
-          <AuthForm next={next === "/account" ? "/account" : next} guest={account.state === "guest"} />
+          <AuthForm
+            next={next}
+            guest={account.state === "guest"}
+            initialMode={params.mode === "forgot" ? "forgot" : params.mode === "signin" ? "signin" : "signup"}
+          />
         ) : account.state === "needs_profile" ? (
           <section className="space-y-4">
             <div className="space-y-1">

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { safeNext } from "@/lib/accounts";
 import { createClient } from "@/lib/supabase/client";
 import { errorClass, fieldClass, labelClass, primaryButton } from "@/components/viewer/form-ui";
 
@@ -27,7 +28,8 @@ export default function NewPasswordPage() {
       setError(error.message);
       return;
     }
-    router.replace("/account");
+    // Back to where the reset started, e.g. the Studio sign-in.
+    router.replace(safeNext(new URLSearchParams(window.location.search).get("next")));
     router.refresh();
   }
 
