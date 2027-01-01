@@ -3,7 +3,7 @@ import sharp from "sharp";
 import { BODY_MAX, isCategory } from "@/lib/community/categories";
 import { moderatePost } from "@/lib/community/moderation";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createClient } from "@/lib/supabase/server";
+import { clientForRequest } from "@/lib/supabase/request";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -21,10 +21,9 @@ function fail(message: string, status = 400) {
  * apply; only the moderation result is written with the server key.
  */
 export async function POST(request: NextRequest) {
-  const supabase = await createClient();
-  const { data: claims } = await supabase.auth.getClaims();
-  const userId = claims?.claims?.sub;
-  if (!userId || claims?.claims?.is_anonymous === true) return fail("Create an account to share posts.", 401);
+  const { supabase, claims } = await clientForRequest(request);
+  const userId = claims?.sub;
+  if (!userId || claims?.is_anonymous === true) return fail("Create an account to share posts.", 401);
 
   const { data: profile } = await supabase.from("profiles").select("user_id").eq("user_id", userId).maybeSingle();
   if (!profile) return fail("Finish setting up your profile first.", 403);

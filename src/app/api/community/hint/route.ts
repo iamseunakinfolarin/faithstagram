@@ -1,15 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isCategory } from "@/lib/community/categories";
 import { writingHint } from "@/lib/community/moderation";
-import { createClient } from "@/lib/supabase/server";
+import { clientForRequest } from "@/lib/supabase/request";
 
 export const runtime = "nodejs";
 
 /** A gentle suggestion while someone writes a post. Signed-in accounts only. */
 export async function POST(request: NextRequest) {
-  const supabase = await createClient();
-  const { data: claims } = await supabase.auth.getClaims();
-  if (!claims?.claims?.sub || claims.claims.is_anonymous === true) {
+  const { claims } = await clientForRequest(request);
+  if (!claims?.sub || claims.is_anonymous === true) {
     return NextResponse.json({ hint: null }, { status: 401 });
   }
   const json = (await request.json().catch(() => null)) as { category?: unknown; body?: unknown } | null;

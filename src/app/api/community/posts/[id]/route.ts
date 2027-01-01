@@ -3,7 +3,7 @@ import { z } from "zod";
 import { BODY_MAX, isCategory } from "@/lib/community/categories";
 import { moderatePost } from "@/lib/community/moderation";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createClient } from "@/lib/supabase/server";
+import { clientForRequest } from "@/lib/supabase/request";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -21,10 +21,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) return fail("Post not found.", 404);
 
-  const supabase = await createClient();
-  const { data: claims } = await supabase.auth.getClaims();
-  const userId = claims?.claims?.sub;
-  if (!userId || claims?.claims?.is_anonymous === true) return fail("Sign in to edit your posts.", 401);
+  const { supabase, claims } = await clientForRequest(request);
+  const userId = claims?.sub;
+  if (!userId || claims?.is_anonymous === true) return fail("Sign in to edit your posts.", 401);
 
   const json = (await request.json().catch(() => null)) as {
     category?: unknown;
